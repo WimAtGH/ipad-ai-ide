@@ -43,7 +43,9 @@ if (window.CodeMirror) {
     getValue: () => cm.getValue(),
     setValue: (v) => cm.setValue(v),
     setMode: (m) => cm.setOption('mode', m),
-    refresh: () => cm.refresh()
+    refresh: () => cm.refresh(),
+    undo: () => cm.undo()
+
   };
 } else {
   const ta = document.createElement('textarea');
