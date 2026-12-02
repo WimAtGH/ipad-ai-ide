@@ -218,9 +218,10 @@
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
     const url = isGroq
-      ? ['https:/', 'api.groq.com', 'openai', 'v1', 'chat', 'completions'].join('/')
+      ? ['https:/', '://groq.com', 'openai', 'v1', 'chat', 'completions'].join('/')
       : ['https:/', 'openrouter.ai', 'api', 'v1', 'chat', 'completions'].join('/');
     const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
+    const t0 = performance.now();
 
     try {
       const res = await fetch(url, {
@@ -237,11 +238,21 @@
         })
       });
       const data = await res.json();
+      const elapsedSec = (performance.now() - t0) / 1000;
       statusDiv.remove();
       if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+
       const reply = data.choices?.[0]?.message?.content || '(No response)';
+      const outTokens = data.usage?.completion_tokens || Math.ceil(reply.length / 4);
+      const tps = (outTokens / Math.max(elapsedSec, 0.05)).toFixed(1);
+
       messages.push({ role: 'assistant', content: reply });
-      appendMessage('assistant', reply);
+      const msgDiv = appendMessage('assistant', reply);
+
+      const meta = document.createElement('div');
+      meta.style.cssText = 'margin-top:6px;font-size:11px;color:var(--muted);text-align:right;';
+      meta.textContent = `${outTokens} tokens • ${elapsedSec.toFixed(2)}s • ${tps} tok/s`;
+      msgDiv.appendChild(meta);
     } catch (err) {
       statusDiv.textContent = `Error (${url.split('/')[2]}, key len ${cred.length}): ${err.message}`;
     }
