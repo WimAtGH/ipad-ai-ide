@@ -172,6 +172,41 @@ document.getElementById('btn-ai').onclick = () => {
 
 window.IDE = {
   getActiveFile,
+  listFiles() {
+    return state.files.map(f => ({ name: f.name, bytes: f.content.length }));
+  },
+  readFile(name) {
+    const f = state.files.find(x => x.name === name);
+    return f ? f.content : null;
+  },
+  writeFile(name, content) {
+    const cleanName = name.trim();
+    let f = state.files.find(x => x.name === cleanName);
+    if (f) {
+      f.content = content;
+    } else {
+      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 1000), name: cleanName, content };
+      state.files.push(f);
+    }
+    state.activeId = f.id;
+    saveState();
+    loadActiveFile();
+    return f;
+  },
+  deleteFile(name) {
+    const idx = state.files.findIndex(x => x.name === name);
+    if (idx === -1) return false;
+    state.files.splice(idx, 1);
+    if (state.files.length === 0) {
+      state.files.push({ id: 'f' + Date.now(), name: 'index.html', content: '' });
+    }
+    if (!state.files.some(x => x.id === state.activeId)) {
+      state.activeId = state.files[0].id;
+    }
+    saveState();
+    loadActiveFile();
+    return true;
+  },
   replaceActiveContent(newCode) {
     const f = getActiveFile();
     if (!f) return;
