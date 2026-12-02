@@ -233,11 +233,7 @@
         body: JSON.stringify({
           model,
           messages: outgoing
-            { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files.' },
-            ...messages.slice(-8)
-          ]
         })
-      });
       const data = await res.json();
       statusDiv.remove();
       if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
