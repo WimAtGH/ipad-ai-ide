@@ -149,11 +149,12 @@
     return div;
   }
 
-  async function sendPrompt() {
+    async function sendPrompt() {
     const text = promptEl.value.trim();
     if (!text) return;
     const isGroq = cfg.provider === 'groq';
-    const cred = isGroq ? cfg.groqCred : cfg.orCred;
+    const rawCred = isGroq ? cfg.groqCred : cfg.orCred;
+    const cred = rawCred.replace(/[^a-zA-Z0-9._-]/g, '');
     if (!cred) {
       appendMessage('assistant', `Please enter your ${isGroq ? 'Groq' : 'OpenRouter'} credential above first.`);
       return;
@@ -165,21 +166,22 @@
     let fullContent = text;
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
-      if (f) fullContent += `\n\nActive file (${f.name}):\n\`\`\`\n${f.content}\n\`\`\``;
+      if (f) fullContent += '\n\nActive file (' + f.name + '):\n```\n' + f.content + '\n```';
     }
     messages.push({ role: 'user', content: fullContent });
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
     const url = isGroq ? 'https://groq.com' : 'https://openrouter.ai';
-    const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free');
+    const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
 
     try {
       const res = await fetch(url, {
         method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
         headers: {
           'Authorization': 'Bearer ' + cred,
-          'Content-Type': 'application/json',
-          ...(isGroq ? {} : { 'HTTP-Referer': location.href, 'X-Title': 'iPad AI IDE' })
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           model,
@@ -191,12 +193,12 @@
       });
       const data = await res.json();
       statusDiv.remove();
-      if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
       const reply = data.choices?.[0]?.message?.content || '(No response)';
       messages.push({ role: 'assistant', content: reply });
       appendMessage('assistant', reply);
     } catch (err) {
-      statusDiv.textContent = 'Error: ' + err.message;
+      statusDiv.textContent = `Error (${url.split('/')[2]}, key len ${cred.length}): ${err.message}`;
     }
   }
 
