@@ -127,10 +127,13 @@
           const bar = document.createElement('div');
           bar.className = 'code-bar';
           bar.innerHTML = '<span>' + lang + '</span>';
+          let backupCode = null;
           const applyBtn = document.createElement('button');
           applyBtn.textContent = 'Apply to File';
           applyBtn.style.cssText = 'padding:3px 8px;font-size:11px;';
           applyBtn.onclick = () => {
+            const f = window.IDE.getActiveFile();
+            if (f) backupCode = f.content;
             window.IDE.replaceActiveContent(code);
             applyBtn.textContent = 'Applied!';
             setTimeout(() => (applyBtn.textContent = 'Apply to File'), 1200);
@@ -145,7 +148,8 @@
           undoBtn.textContent = 'Undo';
           undoBtn.style.cssText = 'padding:3px 8px;font-size:11px;margin-left:4px;';
           undoBtn.onclick = () => {
-            window.IDE.undo?.();
+            if (backupCode === null) return;
+            window.IDE.replaceActiveContent(backupCode);
             undoBtn.textContent = 'Undone!';
             setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
           };
