@@ -218,8 +218,8 @@
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
     const url = isGroq
-      ? ['https:/', '://groq.com', 'openai', 'v1', 'chat', 'completions'].join('/')
-      : ['https:/', 'openrouter.ai', 'api', 'v1', 'chat', 'completions'].join('/');
+      ? new URL('/openai/v1/chat/completions', location.protocol + '//://groq.com').href
+      : new URL('/api/v1/chat/completions', location.protocol + '//openrouter.ai').href;
     const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
     const t0 = performance.now();
 
