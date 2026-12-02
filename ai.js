@@ -19,7 +19,7 @@
     }
     .ai-line { height:32px; resize:none; overflow:hidden; white-space:nowrap; line-height:18px; }
     .ai-select:focus, .ai-line:focus, #ai-prompt:focus { outline:none; border-color:var(--teal); }
-    #ai-msgs { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:10px; font-size:13px; }
+    #ai-msgs { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px; display:flex; flex-direction:column; gap:10px; font-size:13px; }
     .msg { padding:8px 10px; border-radius:8px; line-height:1.45; white-space:pre-wrap; word-break:break-word; }
     .msg.user { background:#132a28; border:1px solid #0f766e; align-self:flex-end; max-width:90%; }
     .msg.assistant { background:#121215; border:1px solid var(--border); align-self:stretch; }
