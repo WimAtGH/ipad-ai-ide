@@ -1,0 +1,16 @@
+{
+  "name": "iPad AI IDE",
+  "short_name": "AI IDE",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#14b8a6",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2309090b'/><text x='50' y='67' font-size='54' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%2314b8a6'>%3C/%3E</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
