@@ -234,6 +234,7 @@
           model,
           messages: outgoing
         })
+      });
       const data = await res.json();
       statusDiv.remove();
       if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
