@@ -9,6 +9,7 @@
 
   const style = document.createElement('style');
   style.textContent = `
+    #ai-drawer { background:#121215 !important; color:#f4f4f5 !important; }
     .ai-head { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-bottom:1px solid var(--border); }
     .ai-cfg { padding:8px 10px; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:6px; background:#121215; }
     .ai-cfg.hidden { display:none; }
