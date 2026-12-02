@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ipad-ai-ide-v1';
+const CACHE_NAME = 'ipad-ai-ide-v2';
 const ASSETS = [
   './',
   './index.html',
