@@ -1,0 +1,165 @@
+const STORAGE_KEY = 'ipad_ai_ide_files_v1';
+const DEFAULT_FILES = [
+  {
+    id: 'f1',
+    name: 'index.html',
+    content: '<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: sans-serif; background: #111; color: #14b8a6; text-align: center; padding: 40px; }\n  </style>\n</head>\n<body>\n  <h1>Hello from iPad AI IDE!</h1>\n  <script>\n    console.log("Sandbox ready!");\n  <\/script>\n</body>\n</html>'
+  }
+];
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+  files: DEFAULT_FILES,
+  activeId: 'f1'
+};
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getActiveFile() {
+  return state.files.find(f => f.id === state.activeId) || state.files[0];
+}
+
+function modeFor(name) {
+  if (name.endsWith('.js') || name.endsWith('.json')) return 'javascript';
+  if (name.endsWith('.css')) return 'css';
+  if (name.endsWith('.py')) return 'python';
+  if (name.endsWith('.md')) return 'markdown';
+  return 'htmlmixed';
+}
+
+const cm = CodeMirror(document.getElementById('editor-wrap'), {
+  theme: 'material-darker',
+  lineNumbers: true,
+  autoCloseBrackets: true,
+  matchBrackets: true,
+  tabSize: 2,
+  lineWrapping: true
+});
+
+cm.on('change', () => {
+  const f = getActiveFile();
+  if (f) { f.content = cm.getValue(); saveState(); }
+});
+
+function renderTabs() {
+  const bar = document.getElementById('tabs-bar');
+  bar.innerHTML = '';
+  state.files.forEach(file => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (file.id === state.activeId ? ' active' : '');
+    tab.innerHTML = `<span>${file.name}</span>` + (state.files.length > 1 ? `<span class="close">×</span>` : '');
+    tab.onclick = (e) => {
+      if (e.target.classList.contains('close')) {
+        state.files = state.files.filter(x => x.id !== file.id);
+        if (state.activeId === file.id) state.activeId = state.files[0].id;
+      } else {
+        state.activeId = file.id;
+      }
+      saveState(); loadActiveFile();
+    };
+    bar.appendChild(tab);
+  });
+}
+
+function loadActiveFile() {
+  const f = getActiveFile();
+  if (!f) return;
+  state.activeId = f.id;
+  cm.setOption('mode', modeFor(f.name));
+  if (cm.getValue() !== f.content) cm.setValue(f.content);
+  renderTabs();
+}
+
+document.getElementById('btn-new').onclick = () => {
+  const name = prompt('New file name (e.g. app.js, style.css):', 'script.js');
+  if (!name) return;
+  const id = 'f' + Date.now();
+  state.files.push({ id, name: name.trim(), content: '' });
+  state.activeId = id;
+  saveState(); loadActiveFile();
+};
+
+document.getElementById('btn-open').onclick = () => document.getElementById('file-input').click();
+document.getElementById('file-input').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const id = 'f' + Date.now();
+    state.files.push({ id, name: file.name, content: reader.result });
+    state.activeId = id;
+    saveState(); loadActiveFile();
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
+document.getElementById('btn-save').onclick = () => {
+  const f = getActiveFile();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([f.content], { type: 'text/plain' }));
+  a.download = f.name;
+  a.click();
+};
+
+function runPreview() {
+  const consoleBox = document.getElementById('console-box');
+  consoleBox.innerHTML = '<div style="color:#71717a;">Console output:</div>';
+  const active = getActiveFile();
+  const css = state.files.filter(f => f.name.endsWith('.css')).map(f => f.content).join('\n');
+  const js = state.files.filter(f => f.name.endsWith('.js')).map(f => f.content).join('\n');
+  let html = active.name.endsWith('.html')
+    ? active.content
+    : `<!DOCTYPE html><html><head><style>${css}</style></head><body><script>${active.content}<\/script></body></html>`;
+
+  const hook = `<script>
+    ['log','warn','error'].forEach(m => {
+      const orig = console[m];
+      console[m] = (...args) => {
+        parent.postMessage({ type: 'ide-log', level: m, text: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') }, '*');
+        orig.apply(console, args);
+      };
+    });
+    window.onerror = (msg, s, line) => parent.postMessage({ type: 'ide-log', level: 'error', text: msg + ' (line ' + line + ')' }, '*');
+  <\/script>`;
+
+  if (active.name.endsWith('.html') && (css || js)) {
+    html = html.replace('</head>', `<style>${css}</style></head>`).replace('</body>', `<script>${js}<\/script></body>`);
+  }
+  document.getElementById('preview-frame').srcdoc = hook + html;
+  document.getElementById('preview-modal').classList.add('open');
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'ide-log') {
+    const line = document.createElement('div');
+    if (e.data.level === 'error') line.className = 'log-err';
+    line.textContent = `[${e.data.level}] ${e.data.text}`;
+    const box = document.getElementById('console-box');
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+});
+
+document.getElementById('btn-run').onclick = runPreview;
+document.getElementById('btn-reload-preview').onclick = runPreview;
+document.getElementById('btn-close-preview').onclick = () => document.getElementById('preview-modal').classList.remove('open');
+document.getElementById('btn-ai').onclick = () => {
+  document.getElementById('ai-drawer').classList.toggle('open');
+  setTimeout(() => cm.refresh(), 50);
+};
+
+window.IDE = {
+  getActiveFile,
+  replaceActiveContent(newCode) {
+    const f = getActiveFile();
+    if (!f) return;
+    f.content = newCode;
+    cm.setValue(newCode);
+    saveState();
+  }
+};
+
+loadActiveFile();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
