@@ -163,14 +163,6 @@ function buildPreviewHTML() {
   return hook + html;
 }
 
-function updateDetachedPreview() {
-  if (detachedWin && !detachedWin.closed) {
-    detachedWin.document.open();
-    detachedWin.document.write(buildPreviewHTML());
-    detachedWin.document.close();
-  }
-}
-
 let previewBlobUrl = null;
 
 function updateDetachedPreview() {
