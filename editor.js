@@ -12,13 +12,8 @@ let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
   activeId: 'f1'
 };
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-function getActiveFile() {
-  return state.files.find(f => f.id === state.activeId) || state.files[0];
-}
+const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+const getActiveFile = () => state.files.find(f => f.id === state.activeId) || state.files[0];
 
 function modeFor(name) {
   if (name.endsWith('.js') || name.endsWith('.json')) return 'javascript';
@@ -28,19 +23,44 @@ function modeFor(name) {
   return 'htmlmixed';
 }
 
-const cm = CodeMirror(document.getElementById('editor-wrap'), {
-  theme: 'material-darker',
-  lineNumbers: true,
-  autoCloseBrackets: true,
-  matchBrackets: true,
-  tabSize: 2,
-  lineWrapping: true
-});
-
-cm.on('change', () => {
-  const f = getActiveFile();
-  if (f) { f.content = cm.getValue(); saveState(); }
-});
+// Initialize CodeMirror if loaded, otherwise fallback to native dark textarea
+const wrap = document.getElementById('editor-wrap');
+let editor;
+if (window.CodeMirror) {
+  const cm = CodeMirror(wrap, {
+    theme: 'material-darker',
+    lineNumbers: true,
+    autoCloseBrackets: true,
+    matchBrackets: true,
+    tabSize: 2,
+    lineWrapping: true
+  });
+  cm.on('change', () => {
+    const f = getActiveFile();
+    if (f) { f.content = cm.getValue(); saveState(); }
+  });
+  editor = {
+    getValue: () => cm.getValue(),
+    setValue: (v) => cm.setValue(v),
+    setMode: (m) => cm.setOption('mode', m),
+    refresh: () => cm.refresh()
+  };
+} else {
+  const ta = document.createElement('textarea');
+  ta.spellcheck = false;
+  ta.style.cssText = 'width:100%;height:100%;background:#09090b;color:#f4f4f5;border:none;padding:12px;font-family:monospace;font-size:14px;line-height:1.5;resize:none;outline:none;';
+  wrap.appendChild(ta);
+  ta.addEventListener('input', () => {
+    const f = getActiveFile();
+    if (f) { f.content = ta.value; saveState(); }
+  });
+  editor = {
+    getValue: () => ta.value,
+    setValue: (v) => { ta.value = v; },
+    setMode: () => {},
+    refresh: () => {}
+  };
+}
 
 function renderTabs() {
   const bar = document.getElementById('tabs-bar');
@@ -66,8 +86,8 @@ function loadActiveFile() {
   const f = getActiveFile();
   if (!f) return;
   state.activeId = f.id;
-  cm.setOption('mode', modeFor(f.name));
-  if (cm.getValue() !== f.content) cm.setValue(f.content);
+  editor.setMode(modeFor(f.name));
+  if (editor.getValue() !== f.content) editor.setValue(f.content);
   renderTabs();
 }
 
@@ -147,7 +167,7 @@ document.getElementById('btn-reload-preview').onclick = runPreview;
 document.getElementById('btn-close-preview').onclick = () => document.getElementById('preview-modal').classList.remove('open');
 document.getElementById('btn-ai').onclick = () => {
   document.getElementById('ai-drawer').classList.toggle('open');
-  setTimeout(() => cm.refresh(), 50);
+  setTimeout(() => editor.refresh(), 50);
 };
 
 window.IDE = {
@@ -156,10 +176,12 @@ window.IDE = {
     const f = getActiveFile();
     if (!f) return;
     f.content = newCode;
-    cm.setValue(newCode);
+    editor.setValue(newCode);
     saveState();
   }
 };
 
 loadActiveFile();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
