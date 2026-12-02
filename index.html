@@ -100,7 +100,11 @@
   <script src="https://cloudflare.com"></script>
   <script src="https://cloudflare.com"></script>
   <script>window.onerror = (m, s, l) => alert(m + '\n' + s + ':' + l);</script>
-  <script src="./editor.js?v=3"></script>
-  <script src="./ai.js?v=3"></script>
+  <script>
+    const q = navigator.onLine ? '?t=' + Date.now() : '';
+    document.write('<script src="./editor.js' + q + '"><\/script>');
+    document.write('<script src="./ai.js' + q + '"><\/script>');
+  </script>
 </body>
+
 </html>
