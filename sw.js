@@ -4,6 +4,7 @@ const ASSETS = [
   './index.html',
   './manifest.json',
   './ai.js',
+  './editor.js
   'https://cloudflare.com',
   'https://cloudflare.com',
   'https://cloudflare.com',
