@@ -1,0 +1,209 @@
+(function () {
+  const AI_KEY = 'ipad_ai_ide_cfg_v1';
+  const cfg = Object.assign(
+    { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', includeFile: true },
+    JSON.parse(localStorage.getItem(AI_KEY) || '{}')
+  );
+  const saveCfg = () => localStorage.setItem(AI_KEY, JSON.stringify(cfg));
+  const messages = [];
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .ai-head { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-bottom:1px solid var(--border); }
+    .ai-cfg { padding:8px 10px; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:6px; background:#121215; }
+    .ai-cfg.hidden { display:none; }
+    .ai-row { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); }
+    .ai-select, .ai-line {
+      width:100%; background:#09090b; color:var(--text); border:1px solid var(--border);
+      border-radius:6px; padding:6px 8px; font-size:13px; font-family:inherit;
+    }
+    .ai-line { height:32px; resize:none; overflow:hidden; white-space:nowrap; line-height:18px; }
+    .ai-select:focus, .ai-line:focus, #ai-prompt:focus { outline:none; border-color:var(--teal); }
+    #ai-msgs { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:10px; font-size:13px; }
+    .msg { padding:8px 10px; border-radius:8px; line-height:1.45; white-space:pre-wrap; word-break:break-word; }
+    .msg.user { background:#132a28; border:1px solid #0f766e; align-self:flex-end; max-width:90%; }
+    .msg.assistant { background:#121215; border:1px solid var(--border); align-self:stretch; }
+    .code-wrap { margin:6px 0; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:#09090b; }
+    .code-bar { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; background:#18181b; border-bottom:1px solid var(--border); font-size:11px; color:var(--muted); }
+    .code-pre { margin:0; padding:8px; overflow-x:auto; font-family:monospace; font-size:12px; color:#e4e4e7; }
+    .ai-foot { padding:8px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; background:var(--panel); }
+    #ai-prompt {
+      width:100%; min-height:54px; max-height:120px; resize:none; background:#09090b;
+      color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px; font-size:14px; font-family:inherit;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const drawer = document.getElementById('ai-drawer');
+  drawer.innerHTML = `
+    <div class="ai-head">
+      <strong style="color:var(--teal);font-size:14px;">AI Assistant</strong>
+      <div style="display:flex;gap:6px;">
+        <button id="ai-toggle-cfg">Keys</button>
+        <button id="ai-clear">Clear</button>
+        <button id="ai-close">×</button>
+      </div>
+    </div>
+    <div class="ai-cfg" id="ai-cfg-box">
+      <div class="ai-row">
+        <span>Provider</span>
+        <select id="ai-prov" class="ai-select">
+          <option value="groq">Groq (openai/gpt-oss-120b)</option>
+          <option value="openrouter">OpenRouter (Free / Custom)</option>
+        </select>
+      </div>
+      <div class="ai-row" id="row-groq">
+        <span>Groq Credential</span>
+        <textarea id="cred-g" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="gsk_..."></textarea>
+      </div>
+      <div class="ai-row" id="row-or" style="display:none;">
+        <span>OpenRouter Credential</span>
+        <textarea id="cred-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="sk-or-..."></textarea>
+        <span style="margin-top:4px;">OpenRouter Model</span>
+        <textarea id="model-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      </div>
+    </div>
+    <div id="ai-msgs"></div>
+    <div class="ai-foot">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+        <input type="checkbox" id="ai-ctx" /> Include active file context
+      </label>
+      <textarea id="ai-prompt" placeholder="Ask AI to write or edit code... (Enter to send)"></textarea>
+      <button id="ai-send" class="primary" style="width:100%;">Send</button>
+    </div>
+  `;
+
+  const provEl = document.getElementById('ai-prov');
+  const gEl = document.getElementById('cred-g');
+  const oEl = document.getElementById('cred-o');
+  const mEl = document.getElementById('model-o');
+  const ctxEl = document.getElementById('ai-ctx');
+  const promptEl = document.getElementById('ai-prompt');
+  const msgsEl = document.getElementById('ai-msgs');
+
+  provEl.value = cfg.provider;
+  gEl.value = cfg.groqCred;
+  oEl.value = cfg.orCred;
+  mEl.value = cfg.orModel;
+  ctxEl.checked = cfg.includeFile;
+
+  function syncProviderUI() {
+    const isGroq = provEl.value === 'groq';
+    document.getElementById('row-groq').style.display = isGroq ? 'flex' : 'none';
+    document.getElementById('row-or').style.display = isGroq ? 'none' : 'flex';
+  }
+  syncProviderUI();
+
+  provEl.onchange = () => { cfg.provider = provEl.value; saveCfg(); syncProviderUI(); };
+  gEl.oninput = () => { cfg.groqCred = gEl.value.trim(); saveCfg(); };
+  oEl.oninput = () => { cfg.orCred = oEl.value.trim(); saveCfg(); };
+  mEl.oninput = () => { cfg.orModel = mEl.value.trim() || 'openrouter/free'; saveCfg(); };
+  ctxEl.onchange = () => { cfg.includeFile = ctxEl.checked; saveCfg(); };
+
+  document.getElementById('ai-toggle-cfg').onclick = () => document.getElementById('ai-cfg-box').classList.toggle('hidden');
+  document.getElementById('ai-close').onclick = () => drawer.classList.remove('open');
+  document.getElementById('ai-clear').onclick = () => { messages.length = 0; msgsEl.innerHTML = ''; };
+
+  function appendMessage(role, text) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + role;
+    if (role === 'user') {
+      div.textContent = text;
+    } else {
+      const parts = text.split(/```(\w*)\n([\s\(\S\)]*?)```/g);
+      for (let i = 0; i < parts.length; i += 3) {
+        if (parts[i]) {
+          const span = document.createElement('span');
+          span.textContent = parts[i];
+          div.appendChild(span);
+        }
+        if (parts[i + 2] !== undefined) {
+          const lang = parts[i + 1] || 'code';
+          const code = parts[i + 2].replace(/\n$/, '');
+          const wrap = document.createElement('div');
+          wrap.className = 'code-wrap';
+          const bar = document.createElement('div');
+          bar.className = 'code-bar';
+          bar.innerHTML = `<span>${lang}</span>`;
+          const applyBtn = document.createElement('button');
+          applyBtn.textContent = 'Apply to File';
+          applyBtn.style.padding = '3px 8px';
+          applyBtn.style.fontSize = '11px';
+          applyBtn.onclick = () => {
+            window.IDE.replaceActiveContent(code);
+            applyBtn.textContent = 'Applied!';
+            setTimeout(() => (applyBtn.textContent = 'Apply to File'), 1200);
+          };
+          bar.appendChild(applyBtn);
+          const pre = document.createElement('pre');
+          pre.className = 'code-pre';
+          pre.textContent = code;
+          wrap.append(bar, pre);
+          div.appendChild(wrap);
+        }
+      }
+    }
+    msgsEl.appendChild(div);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    return div;
+  }
+
+  async function sendPrompt() {
+    const text = promptEl.value.trim();
+    if (!text) return;
+    const isGroq = cfg.provider === 'groq';
+    const cred = isGroq ? cfg.groqCred : cfg.orCred;
+    if (!cred) {
+      appendMessage('assistant', `Please enter your ${isGroq ? 'Groq' : 'OpenRouter'} credential above first.`);
+      return;
+    }
+
+    promptEl.value = '';
+    appendMessage('user', text);
+
+    let fullContent = text;
+    if (cfg.includeFile && window.IDE) {
+      const f = window.IDE.getActiveFile();
+      if (f) fullContent += `\n\nActive file (${f.name}):\n\`\`\`\n${f.content}\n\`\`\``;
+    }
+    messages.push({ role: 'user', content: fullContent });
+
+    const statusDiv = appendMessage('assistant', 'Thinking...');
+    const url = isGroq ? 'https://groq.com' : 'https://openrouter.ai';
+    const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free');
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + cred,
+          'Content-Type': 'application/json',
+          ...(isGroq ? {} : { 'HTTP-Referer': location.href, 'X-Title': 'iPad AI IDE' })
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files.' },
+            ...messages.slice(-8)
+          ]
+        })
+      });
+      const data = await res.json();
+      statusDiv.remove();
+      if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+      const reply = data.choices?.[0]?.message?.content || '(No response)';
+      messages.push({ role: 'assistant', content: reply });
+      appendMessage('assistant', reply);
+    } catch (err) {
+      statusDiv.textContent = 'Error: ' + err.message;
+    }
+  }
+
+  document.getElementById('ai-send').onclick = sendPrompt;
+  promptEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendPrompt();
+    }
+  });
+})();
