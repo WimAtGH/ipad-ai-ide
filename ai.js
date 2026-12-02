@@ -119,31 +119,62 @@
             div.appendChild(span);
           }
         } else {
-          const nl = chunk.indexOf('\n');
+                    const nl = chunk.indexOf('\n');
           const lang = nl > -1 ? chunk.slice(0, nl).trim() || 'code' : 'code';
           const code = (nl > -1 ? chunk.slice(nl + 1) : chunk).trim();
+          const lineCount = code.split('\n').length;
+
           const wrap = document.createElement('div');
           wrap.className = 'code-wrap';
+
           const bar = document.createElement('div');
           bar.className = 'code-bar';
-          bar.innerHTML = '<span>' + lang + '</span>';
+          bar.innerHTML = `<span>${lang} (${lineCount} lines)</span>`;
+
+          const btns = document.createElement('div');
+          btns.style.cssText = 'display:flex;gap:4px;';
+
+          const pre = document.createElement('pre');
+          pre.className = 'code-pre';
+          pre.textContent = code;
+          pre.style.display = 'none'; // Collapsed by default!
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.textContent = 'Show';
+          toggleBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+          toggleBtn.onclick = () => {
+            const hidden = pre.style.display === 'none';
+            pre.style.display = hidden ? 'block' : 'none';
+            toggleBtn.textContent = hidden ? 'Hide' : 'Show';
+          };
+
           let backupCode = null;
           const applyBtn = document.createElement('button');
-          applyBtn.textContent = 'Apply to File';
-          applyBtn.style.cssText = 'padding:3px 8px;font-size:11px;';
+          applyBtn.textContent = 'Apply';
+          applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
           applyBtn.onclick = () => {
             const f = window.IDE.getActiveFile();
             if (f) backupCode = f.content;
             window.IDE.replaceActiveContent(code);
             applyBtn.textContent = 'Applied!';
-            setTimeout(() => (applyBtn.textContent = 'Apply to File'), 1200);
+            setTimeout(() => (applyBtn.textContent = 'Apply'), 1200);
           };
-          bar.appendChild(applyBtn);
-          const pre = document.createElement('pre');
-          pre.className = 'code-pre';
-          pre.textContent = code;
+
+          const undoBtn = document.createElement('button');
+          undoBtn.textContent = 'Undo';
+          undoBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+          undoBtn.onclick = () => {
+            if (backupCode === null) return;
+            window.IDE.replaceActiveContent(backupCode);
+            undoBtn.textContent = 'Undone!';
+            setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
+          };
+
+          btns.append(toggleBtn, applyBtn, undoBtn);
+          bar.appendChild(btns);
           wrap.append(bar, pre);
           div.appendChild(wrap);
+
           const undoBtn = document.createElement('button');
           undoBtn.textContent = 'Undo';
           undoBtn.style.cssText = 'padding:3px 8px;font-size:11px;margin-left:4px;';
