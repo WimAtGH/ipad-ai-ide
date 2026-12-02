@@ -212,7 +212,7 @@
         },
         body: JSON.stringify({
           model,
-          messages: [
+          messages: outgoing
             { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files.' },
             ...messages.slice(-8)
           ]
