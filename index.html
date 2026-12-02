@@ -8,8 +8,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>iPad AI IDE</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="https://cloudflare.com" />
-  <link rel="stylesheet" href="https://cloudflare.com" />
+  <script>
+    (function () {
+      const base = 'https:' + '//' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/codemirror/5.65.16/';
+      ['codemirror.min.css', 'theme/material-darker.min.css'].forEach(f => {
+        const l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = base + f;
+        document.head.appendChild(l);
+      });
+    })();
+  </script>
   <style>
     :root { --bg: #121215; --panel: #18181b; --border: #27272a; --text: #f4f4f5; --muted: #a1a1aa; --teal: #14b8a6; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -90,15 +99,22 @@
     <iframe id="preview-frame" sandbox="allow-scripts allow-modals"></iframe>
     <div id="console-box"></div>
   </div>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
+  <script>
+    (function () {
+      const base = 'https:' + '//' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/codemirror/5.65.16/';
+      [
+        'codemirror.min.js',
+        'mode/xml/xml.min.js',
+        'mode/javascript/javascript.min.js',
+        'mode/css/css.min.js',
+        'mode/htmlmixed/htmlmixed.min.js',
+        'mode/python/python.min.js',
+        'mode/markdown/markdown.min.js',
+        'addon/edit/closebrackets.min.js',
+        'addon/edit/matchbrackets.min.js'
+      ].forEach(f => document.write('<script src="' + base + f + '"><\/script>'));
+    })();
+  </script>
   <script>window.onerror = (m, s, l) => alert(m + '\n' + s + ':' + l);</script>
   <script>
     const q = navigator.onLine ? '?t=' + Date.now() : '';
