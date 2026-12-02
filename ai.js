@@ -104,31 +104,32 @@
   document.getElementById('ai-close').onclick = () => drawer.classList.remove('open');
   document.getElementById('ai-clear').onclick = () => { messages.length = 0; msgsEl.innerHTML = ''; };
 
-  function appendMessage(role, text) {
+    function appendMessage(role, text) {
     const div = document.createElement('div');
     div.className = 'msg ' + role;
     if (role === 'user') {
       div.textContent = text;
     } else {
-      const parts = text.split(/```(\w*)\n([\s\(\S\)]*?)```/g);
-      for (let i = 0; i < parts.length; i += 3) {
-        if (parts[i]) {
-          const span = document.createElement('span');
-          span.textContent = parts[i];
-          div.appendChild(span);
-        }
-        if (parts[i + 2] !== undefined) {
-          const lang = parts[i + 1] || 'code';
-          const code = parts[i + 2].replace(/\n$/, '');
+      const chunks = text.split('```');
+      chunks.forEach((chunk, idx) => {
+        if (idx % 2 === 0) {
+          if (chunk) {
+            const span = document.createElement('span');
+            span.textContent = chunk;
+            div.appendChild(span);
+          }
+        } else {
+          const nl = chunk.indexOf('\n');
+          const lang = nl > -1 ? chunk.slice(0, nl).trim() || 'code' : 'code';
+          const code = (nl > -1 ? chunk.slice(nl + 1) : chunk).trim();
           const wrap = document.createElement('div');
           wrap.className = 'code-wrap';
           const bar = document.createElement('div');
           bar.className = 'code-bar';
-          bar.innerHTML = `<span>${lang}</span>`;
+          bar.innerHTML = '<span>' + lang + '</span>';
           const applyBtn = document.createElement('button');
           applyBtn.textContent = 'Apply to File';
-          applyBtn.style.padding = '3px 8px';
-          applyBtn.style.fontSize = '11px';
+          applyBtn.style.cssText = 'padding:3px 8px;font-size:11px;';
           applyBtn.onclick = () => {
             window.IDE.replaceActiveContent(code);
             applyBtn.textContent = 'Applied!';
@@ -141,7 +142,7 @@
           wrap.append(bar, pre);
           div.appendChild(wrap);
         }
-      }
+      });
     }
     msgsEl.appendChild(div);
     msgsEl.scrollTop = msgsEl.scrollHeight;
