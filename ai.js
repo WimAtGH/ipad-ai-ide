@@ -171,7 +171,9 @@
     messages.push({ role: 'user', content: fullContent });
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
-    const url = isGroq ? 'https://groq.com' : 'https://openrouter.ai';
+    const url = isGroq
+      ? 'https://groq.com'
+      : 'https://openrouter.ai';
     const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
 
     try {
