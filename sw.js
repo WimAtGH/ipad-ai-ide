@@ -1,19 +1,6 @@
-const CACHE_NAME = 'ipad-ai-ide-v5';
-const LOCAL_ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './editor.js',
-  './ai.js'
-];
+const CACHE_NAME = 'ipad-ai-ide-v6';
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(LOCAL_ASSETS))
-      .then(() => self.skipWaiting())
-  );
-});
+self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -28,13 +15,13 @@ self.addEventListener('fetch', (e) => {
 
   const url = new URL(e.request.url);
   const isLocal = url.origin === self.location.origin;
-  const isCodeMirror = url.hostname.includes('://cloudflare.com');
+  const isCodeMirror = url.hostname.endsWith('cloudflare.com');
 
-  // Let Safari handle all external API calls natively
   if (!isLocal && !isCodeMirror) return;
 
+  // Network-first: always fetch latest from GitHub, fallback to cache only when offline
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-store' })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
