@@ -205,6 +205,19 @@ document.getElementById('btn-ai').onclick = () => {
 
 window.IDE = {
   getActiveFile,
+    openOrUpdateFile(name, content) {
+    let f = state.files.find(x => x.name === name);
+    if (f) {
+      f.prevContent = f.content;
+      f.content = content;
+    } else {
+      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 999), name, content };
+      state.files.push(f);
+    }
+    state.activeId = f.id;
+    saveState();
+    loadActiveFile();
+  },
   replaceActiveContent(newCode) {
     const f = getActiveFile();
     if (!f) return;
