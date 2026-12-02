@@ -217,9 +217,12 @@
     }
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
+    const s = String.fromCharCode(47);
+    const d = String.fromCharCode(46);
+    const p = 'https' + String.fromCharCode(58) + s + s;
     const url = isGroq
-      ? new URL('/openai/v1/chat/completions', location.protocol + '//://groq.com').href
-      : new URL('/api/v1/chat/completions', location.protocol + '//openrouter.ai').href;
+      ? p + 'api' + d + 'groq' + d + 'com' + s + 'openai' + s + 'v1' + s + 'chat' + s + 'completions'
+      : p + 'openrouter' + d + 'ai' + s + 'api' + s + 'v1' + s + 'chat' + s + 'completions';
     const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
     const t0 = performance.now();
 
