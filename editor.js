@@ -125,9 +125,10 @@ document.getElementById('btn-save').onclick = () => {
   a.click();
 };
 
-function runPreview() {
-  const consoleBox = document.getElementById('console-box');
-  consoleBox.innerHTML = '<div style="color:#71717a;">Console output:</div>';
+let detachedWin = null;
+let syncTimer = null;
+
+function buildPreviewHTML() {
   const active = getActiveFile();
   const css = state.files.filter(f => f.name.endsWith('.css')).map(f => f.content).join('\n');
   const js = state.files.filter(f => f.name.endsWith('.js')).map(f => f.content).join('\n');
@@ -139,18 +140,39 @@ function runPreview() {
     ['log','warn','error'].forEach(m => {
       const orig = console[m];
       console[m] = (...args) => {
-        parent.postMessage({ type: 'ide-log', level: m, text: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') }, '*');
+        const msg = { type: 'ide-log', level: m, text: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') };
+        if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+        if (parent !== window) parent.postMessage(msg, '*');
         orig.apply(console, args);
       };
     });
-    window.onerror = (msg, s, line) => parent.postMessage({ type: 'ide-log', level: 'error', text: msg + ' (line ' + line + ')' }, '*');
+    window.onerror = (msg, s, line) => {
+      const err = { type: 'ide-log', level: 'error', text: msg + ' (line ' + line + ')' };
+      if (window.opener && !window.opener.closed) window.opener.postMessage(err, '*');
+      if (parent !== window) parent.postMessage(err, '*');
+    };
   <\/script>`;
 
   if (active.name.endsWith('.html') && (css || js)) {
     html = html.replace('</head>', `<style>${css}</style></head>`).replace('</body>', `<script>${js}<\/script></body>`);
   }
-  document.getElementById('preview-frame').srcdoc = hook + html;
+  return hook + html;
+}
+
+function updateDetachedPreview() {
+  if (detachedWin && !detachedWin.closed) {
+    detachedWin.document.open();
+    detachedWin.document.write(buildPreviewHTML());
+    detachedWin.document.close();
+  }
+}
+
+function runPreview() {
+  const consoleBox = document.getElementById('console-box');
+  consoleBox.innerHTML = '<div style="color:#71717a;">Console output:</div>';
+  document.getElementById('preview-frame').srcdoc = buildPreviewHTML();
   document.getElementById('preview-modal').classList.add('open');
+  updateDetachedPreview();
 }
 
 window.addEventListener('message', (e) => {
@@ -166,6 +188,15 @@ window.addEventListener('message', (e) => {
 
 document.getElementById('btn-run').onclick = runPreview;
 document.getElementById('btn-reload-preview').onclick = runPreview;
+document.getElementById('btn-popout-preview').onclick = () => {
+  detachedWin = window.open('', 'ipad_ide_preview', 'width=480,height=720');
+  if (!detachedWin) {
+    alert('Allow pop-ups in Safari to detach the preview window.');
+    return;
+  }
+  document.getElementById('preview-modal').classList.remove('open');
+  updateDetachedPreview();
+};
 document.getElementById('btn-close-preview').onclick = () => document.getElementById('preview-modal').classList.remove('open');
 document.getElementById('btn-ai').onclick = () => {
   document.getElementById('ai-drawer').classList.toggle('open');
