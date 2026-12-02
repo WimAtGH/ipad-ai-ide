@@ -176,7 +176,8 @@
           bar.appendChild(btns);
           wrap.append(bar, pre);
           div.appendChild(wrap);
-          appluBtn.click();
+
+          setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
         }
       });
     }
