@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14b8a6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>iPad AI IDE</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="https://cloudflare.com" />
+  <link rel="stylesheet" href="https://cloudflare.com" />
+  <style>
+    :root { --bg: #09090b; --panel: #18181b; --border: #27272a; --text: #f4f4f5; --muted: #a1a1aa; --teal: #14b8a6; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100dvh; width: 100vw; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column;
+    }
+    header {
+      display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      overflow-x: auto; flex-shrink: 0;
+    }
+    header::-webkit-scrollbar, .tabs::-webkit-scrollbar { display: none; }
+    .tabs { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px;
+      background: #121215; border: 1px solid var(--border); border-radius: 6px;
+      color: var(--muted); font-size: 13px; white-space: nowrap; cursor: pointer;
+    }
+    .tab.active { border-color: var(--teal); color: var(--text); background: #132a28; }
+    .tab .close { color: var(--muted); font-weight: bold; padding: 0 2px; }
+    button {
+      background: #27272a; color: var(--text); border: 1px solid #3f3f46;
+      border-radius: 6px; padding: 8px 11px; font-size: 13px; font-weight: 500;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    button.primary { background: var(--teal); color: #042f2e; border-color: var(--teal); font-weight: 600; }
+    main { flex: 1; display: flex; min-height: 0; position: relative; }
+    #editor-wrap { flex: 1; min-width: 0; height: 100%; }
+    .CodeMirror { height: 100% !important; font-size: 14px; background: var(--bg) !important; }
+    .CodeMirror-gutters { background: #101013 !important; border-right: 1px solid var(--border) !important; }
+    #ai-drawer {
+      width: 380px; max-width: 100vw; background: var(--panel);
+      border-left: 1px solid var(--border); display: none; flex-direction: column;
+      height: 100%; z-index: 20;
+    }
+    #ai-drawer.open { display: flex; }
+    @media (max-width: 760px) { #ai-drawer { position: absolute; inset: 0; width: 100%; border-left: none; } }
+    #preview-modal { position: fixed; inset: 0; background: var(--bg); z-index: 50; display: none; flex-direction: column; }
+    #preview-modal.open { display: flex; }
+    #preview-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    #preview-frame { flex: 1; width: 100%; border: none; background: #fff; }
+    #console-box {
+      height: 110px; background: #0c0c0e; border-top: 1px solid var(--border);
+      padding: 6px 10px; overflow-y: auto; font-family: monospace; font-size: 12px; color: #d4d4d8;
+    }
+    .log-err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="tabs" id="tabs-bar"></div>
+    <button id="btn-new">+</button>
+    <button id="btn-open">Open</button>
+    <input type="file" id="file-input" hidden />
+    <button id="btn-save">Save</button>
+    <button id="btn-run" class="primary">Run</button>
+    <button id="btn-ai">AI</button>
+  </header>
+  <main>
+    <div id="editor-wrap"></div>
+    <aside id="ai-drawer"></aside>
+  </main>
+  <div id="preview-modal">
+    <div id="preview-bar">
+      <strong style="color:var(--teal);font-size:14px;">Live Sandbox Preview</strong>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-reload-preview">Reload</button>
+        <button id="btn-close-preview" class="primary">Close</button>
+      </div>
+    </div>
+    <iframe id="preview-frame" sandbox="allow-scripts allow-modals"></iframe>
+    <div id="console-box"></div>
+  </div>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="./editor.js"></script>
+  <script src="./ai.js"></script>
+</body>
+</html>
