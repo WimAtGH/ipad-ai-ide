@@ -12,7 +12,13 @@ let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
   activeId: 'f1'
 };
 
-const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+let syncTimer = null;
+const saveState = () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { if (typeof updateDetachedPreview === 'function') updateDetachedPreview(); }, 400);
+};
+
 const getActiveFile = () => state.files.find(f => f.id === state.activeId) || state.files[0];
 
 function modeFor(name) {
