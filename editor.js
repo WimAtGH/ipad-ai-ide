@@ -174,6 +174,16 @@ document.getElementById('btn-ai').onclick = () => {
 
 window.IDE = {
   getActiveFile,
+  undo() {
+    if (editor.undo) editor.undo();
+  },
+  replaceActiveContent(newCode) {
+    const f = getActiveFile();
+    if (!f) return;
+    f.content = newCode;
+    editor.setValue(newCode);
+    saveState();
+  },
   listFiles() {
     return state.files.map(f => ({ name: f.name, bytes: f.content.length }));
   },
