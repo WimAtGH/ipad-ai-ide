@@ -174,14 +174,21 @@ document.getElementById('btn-ai').onclick = () => {
 
 window.IDE = {
   getActiveFile,
-  undo() {
-    if (editor.undo) editor.undo();
-  },
   replaceActiveContent(newCode) {
     const f = getActiveFile();
     if (!f) return;
+    f.prevContent = f.content; // Save exact snapshot before overwriting
     f.content = newCode;
     editor.setValue(newCode);
+    saveState();
+  },
+  undo() {
+    const f = getActiveFile();
+    if (!f || f.prevContent === undefined) return;
+    const temp = f.content;
+    f.content = f.prevContent;
+    f.prevContent = temp; // Tapping Undo again redoes it!
+    editor.setValue(f.content);
     saveState();
   },
   listFiles() {
