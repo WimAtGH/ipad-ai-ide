@@ -17,7 +17,8 @@
       width:100%; background:#09090b; color:var(--text); border:1px solid var(--border);
       border-radius:6px; padding:6px 8px; font-size:13px; font-family:inherit;
     }
-    .ai-line { height:32px; resize:none; overflow:hidden; white-space:nowrap; line-height:18px; }
+    .ai-line { height:32px; resize:none; overflow:hidden; white-space:nowrap; line-height:18px; -webkit-text-security:disc; }
+    .ai-plain { -webkit-text-security:none; }
     .ai-select:focus, .ai-line:focus, #ai-prompt:focus { outline:none; border-color:var(--teal); }
     #ai-msgs { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px; display:flex; flex-direction:column; gap:10px; font-size:13px; }
     .msg { padding:8px 10px; border-radius:8px; line-height:1.45; white-space:pre-wrap; word-break:break-word; }
