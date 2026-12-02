@@ -132,8 +132,6 @@ document.getElementById('btn-save').onclick = () => {
 };
 
 let detachedWin = null;
-let syncTimer = null;
-
 function buildPreviewHTML() {
   const active = getActiveFile();
   const css = state.files.filter(f => f.name.endsWith('.css')).map(f => f.content).join('\n');
