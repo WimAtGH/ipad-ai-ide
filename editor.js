@@ -173,6 +173,16 @@ function updateDetachedPreview() {
   }
 }
 
+let previewBlobUrl = null;
+
+function updateDetachedPreview() {
+  if (!detachedWin || detachedWin.closed) return;
+  if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+  const blob = new Blob([buildPreviewHTML()], { type: 'text/html' });
+  previewBlobUrl = URL.createObjectURL(blob);
+  detachedWin.location.replace(previewBlobUrl);
+}
+
 function runPreview() {
   const consoleBox = document.getElementById('console-box');
   consoleBox.innerHTML = '<div style="color:#71717a;">Console output:</div>';
@@ -195,13 +205,15 @@ window.addEventListener('message', (e) => {
 document.getElementById('btn-run').onclick = runPreview;
 document.getElementById('btn-reload-preview').onclick = runPreview;
 document.getElementById('btn-popout-preview').onclick = () => {
-  detachedWin = window.open('', 'ipad_ide_preview', 'width=480,height=720');
+  if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+  const blob = new Blob([buildPreviewHTML()], { type: 'text/html' });
+  previewBlobUrl = URL.createObjectURL(blob);
+  detachedWin = window.open(previewBlobUrl, 'ipad_ide_preview', 'width=480,height=720');
   if (!detachedWin) {
     alert('Allow pop-ups in Safari to detach the preview window.');
     return;
   }
   document.getElementById('preview-modal').classList.remove('open');
-  updateDetachedPreview();
 };
 document.getElementById('btn-close-preview').onclick = () => document.getElementById('preview-modal').classList.remove('open');
 document.getElementById('btn-ai').onclick = () => {
