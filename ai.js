@@ -141,6 +141,15 @@
           pre.textContent = code;
           wrap.append(bar, pre);
           div.appendChild(wrap);
+          const undoBtn = document.createElement('button');
+          undoBtn.textContent = 'Undo';
+          undoBtn.style.cssText = 'padding:3px 8px;font-size:11px;margin-left:4px;';
+          undoBtn.onclick = () => {
+            window.IDE.undo?.();
+            undoBtn.textContent = 'Undone!';
+            setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
+          };
+          bar.appendChild(undoBtn);
         }
       });
     }
