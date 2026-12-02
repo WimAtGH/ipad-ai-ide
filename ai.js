@@ -176,12 +176,24 @@
     promptEl.value = '';
     appendMessage('user', text);
 
-    let fullContent = text;
+        // Keep only short prompt text in history so tokens never blow up
+    messages.push({ role: 'user', content: text });
+
+    // Send only the last 4 turns + a single snapshot of the current active file
+    const outgoing = [
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files.' },
+      ...messages.slice(-4)
+    ];
+
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
-      if (f) fullContent += '\n\nActive file (' + f.name + '):\n```\n' + f.content + '\n```';
+      if (f) {
+        outgoing[outgoing.length - 1] = {
+          role: 'user',
+          content: text + '\n\nCurrent file (' + f.name + '):\n```\n' + f.content + '\n```'
+        };
+      }
     }
-    messages.push({ role: 'user', content: fullContent });
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
     const url = isGroq
