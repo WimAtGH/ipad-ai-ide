@@ -61,7 +61,7 @@
         <span>OpenRouter Credential</span>
         <textarea id="cred-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="sk-or-..."></textarea>
         <span style="margin-top:4px;">OpenRouter Model</span>
-        <textarea id="model-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        <textarea id="model-o" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
       </div>
     </div>
     <div id="ai-msgs"></div>
