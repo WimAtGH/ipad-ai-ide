@@ -400,6 +400,30 @@
     async function sendPrompt() {
     const text = promptEl.value.trim();
     if (!text) return;
+    const slash = text.match(/^\/(new|rename|delete|close)\s*(.*)$/i);
+    if (slash && window.IDE) {
+      const cmd = slash[1].toLowerCase();
+      const arg = slash[2].trim();
+      promptEl.value = '';
+      appendMessage('user', text);
+      if (cmd === 'new' && arg) {
+        window.IDE.writeFile(arg, '');
+        appendMessage('assistant', `Created blank file: ${arg}`);
+      } else if (cmd === 'rename' && arg) {
+        const parts = arg.split(/\s+to\s+|->/i).map(s => s.trim());
+        const ok = parts.length > 1
+          ? window.IDE.renameFile(parts[0], parts[1])
+          : window.IDE.renameFile(null, parts[0]);
+        appendMessage('assistant', ok ? `Renamed to ${parts[parts.length - 1]}` : 'Rename failed (check name)');
+      } else if (cmd === 'delete' && arg) {
+        const ok = window.IDE.deleteFile(arg);
+        appendMessage('assistant', ok ? `Deleted ${arg}` : `Not found: ${arg}`);
+      } else if (cmd === 'close') {
+        const ok = window.IDE.closeFile ? window.IDE.closeFile(arg || null) : false;
+        appendMessage('assistant', ok ? 'Closed tab.' : 'Nothing to close.');
+      }
+      return;
+    }
     const isGroq = cfg.provider === 'groq';
     const rawCred = isGroq ? cfg.groqCred : cfg.orCred;
     const cred = rawCred.replace(/[^a-zA-Z0-9._-]/g, '');
