@@ -141,6 +141,12 @@
     if (role === 'user') {
       div.textContent = text;
     } else {
+        if (!text.includes('```') && /<!doctype html>|<html[\s>]/i.test(text)) {
+        const start = text.search(/<!doctype html>|<html[\s>]/i);
+        const before = text.slice(0, start).trim();
+        const rawHtml = text.slice(start).trim();
+        text = (before ? before + '\n' : '') + '```html\n' + rawHtml + '\n```';
+      }
       const chunks = text.split('```');
       chunks.forEach((chunk, idx) => {
         if (idx % 2 === 0) {
