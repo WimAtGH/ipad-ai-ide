@@ -298,10 +298,9 @@
 
     // Send only the last 4 turns + a single snapshot of the current active file
     const outgoing = [
-      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files. To rename the active file, output a ```rename fenced block containing only the new filename (e.g. ```rename\napp.html\n```).' },
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. When editing the current file, output complete code in a normal fenced block. To create or write a specific file, use ```file:filename.ext as the fence header. To rename a file, output ```rename\nnewname.ext\n```. To delete a file, output ```delete\nfilename.ext\n```.' },
       ...messages.slice(-4)
     ];
-
 
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
