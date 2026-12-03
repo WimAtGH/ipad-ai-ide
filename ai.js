@@ -451,10 +451,11 @@
 
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
+      const allTabs = window.IDE.listFiles ? window.IDE.listFiles().map(x => x.name).join(', ') : '';
       if (f) {
         outgoing[outgoing.length - 1] = {
           role: 'user',
-          content: text + '\n\nCurrent file (' + f.name + '):\n```\n' + f.content + '\n```'
+          content: text + (allTabs ? '\n\nOpen tabs: ' + allTabs : '') + '\n\nActive file (' + f.name + '):\n```\n' + f.content + '\n```'
         };
       }
     }
