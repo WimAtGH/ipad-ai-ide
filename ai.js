@@ -514,7 +514,8 @@
       statusDiv.remove();
       if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
 
-      const reply = data.choices?.[0]?.message?.content || '(No response)';
+      const msgObj = data.choices?.[0]?.message || {};
+      const reply = (msgObj.content || msgObj.reasoning || '').trim() || '(Model returned empty response — try again or switch provider)';
       const outTokens = data.usage?.completion_tokens || Math.ceil(reply.length / 4);
       const tps = (outTokens / Math.max(elapsedSec, 0.05)).toFixed(1);
 
