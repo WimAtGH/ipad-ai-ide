@@ -523,7 +523,7 @@
 
       const meta = document.createElement('div');
       meta.style.cssText = 'margin-top:6px;font-size:11px;color:var(--muted);text-align:right;';
-      meta.textContent = `\${outTokens} tokens • elapsedSec.toFixed(2)s • {tps} tok/s`;
+      meta.textContent = `${outTokens} tokens • ${elapsedSec.toFixed(2)}s • ${tps} tok/s`;
       msgDiv.appendChild(meta);
 
       const readMatch = reply.match(/```read\s*\n([^\n`]+)\n```/i);
