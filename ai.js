@@ -106,7 +106,7 @@
   document.getElementById('ai-close').onclick = () => drawer.classList.remove('open');
   document.getElementById('ai-clear').onclick = () => { messages.length = 0; msgsEl.innerHTML = ''; };
 
-    function appendMessage(role, text) {
+  function appendMessage(role, text) {
     const div = document.createElement('div');
     div.className = 'msg ' + role;
     if (role === 'user') {
@@ -125,7 +125,6 @@
           const lang = nl > -1 ? chunk.slice(0, nl).trim() || 'code' : 'code';
           const code = (nl > -1 ? chunk.slice(nl + 1) : chunk).trim();
 
-          // Handle ```rename blocks (e.g., "new-name.html" or "old.html -> new.html")
           if (lang.toLowerCase() === 'rename') {
             const parts = code.split('->').map(s => s.trim());
             const oldName = parts.length > 1 ? parts[0] : null;
@@ -145,9 +144,7 @@
             applyBtn.textContent = 'Rename';
             applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
             applyBtn.onclick = () => {
-              const f = oldName
-                ? { name: oldName }
-                : window.IDE.getActiveFile();
+              const f = oldName ? { name: oldName } : window.IDE.getActiveFile();
               if (!f) return;
               prevName = f.name;
               const ok = window.IDE.renameFile(oldName, newName);
@@ -230,25 +227,6 @@
             window.IDE.replaceActiveContent(backupCode);
             labelSpan.textContent = `${lang} (${lineCount} lines)`;
             labelSpan.style.color = '';
-            undoBtn.textContent = 'Undone!';
-            setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
-          };
-
-          btns.append(toggleBtn, applyBtn, undoBtn);
-          bar.appendChild(btns);
-          wrap.append(bar, pre);
-          div.appendChild(wrap);
-
-          setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
-00);
-          };
-
-          const undoBtn = document.createElement('button');
-          undoBtn.textContent = 'Undo';
-          undoBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
-          undoBtn.onclick = () => {
-            if (backupCode === null) return;
-            window.IDE.replaceActiveContent(backupCode);
             undoBtn.textContent = 'Undone!';
             setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
           };
