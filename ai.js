@@ -410,8 +410,8 @@
     messages.push({ role: 'user', content: text });
 
     // Send only the last 4 turns + a single snapshot of the current active file
-    const outgoing = [
-      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. When editing the current file, output complete code in a normal fenced block. To create or write a specific file, use ```file:filename.ext as the fence header. To rename a file, output ```rename\nnewname.ext\n```. To delete a file, output ```delete\nfilename.ext\n```.' },
+        const outgoing = [
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. For targeted edits to the active file, prefer a ```patch fenced block using exact lines:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor full rewrites, output complete code in a single fenced block. To create/write a named file, use ```file:filename.ext. To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
       ...messages.slice(-4)
     ];
 
