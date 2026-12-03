@@ -1,7 +1,7 @@
 (function () {
   const AI_KEY = 'ipad_ai_ide_cfg_v1';
   const cfg = Object.assign(
-    { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', includeFile: true },
+    { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', nvCred: '', includeFile: true },
     JSON.parse(localStorage.getItem(AI_KEY) || '{}')
   );
   const saveCfg = () => localStorage.setItem(AI_KEY, JSON.stringify(cfg));
