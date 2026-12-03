@@ -483,12 +483,11 @@
     }
     const prov = cfg.provider;
     const isGroq = prov === 'groq';
-    const isNv = prov === 'nvidia';
-    const rawCred = isGroq ? cfg.groqCred : (isNv ? cfg.nvCred : cfg.orCred);
+    const isLocal = prov === 'local';
+    const rawCred = isGroq ? cfg.groqCred : (isLocal ? 'local' : cfg.orCred);
     const cred = (rawCred || '').replace(/[^a-zA-Z0-9._-]/g, '');
-    if (!cred) {
-      const label = isGroq ? 'Groq' : (isNv ? 'NVIDIA' : 'OpenRouter');
-      appendMessage('assistant', `Please enter your ${label} credential above first.`);
+    if (!isLocal && !cred) {
+      appendMessage('assistant', `Please enter your ${isGroq ? 'Groq' : 'OpenRouter'} credential above first.`);
       return;
     }
 
