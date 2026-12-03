@@ -270,7 +270,7 @@
           wrap.append(bar, pre);
           div.appendChild(wrap);
 
-          setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
+          if (idx === 1) setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
         }
       });
     }
