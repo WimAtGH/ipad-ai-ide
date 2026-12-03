@@ -129,6 +129,11 @@
           const nl = chunk.indexOf('\n');
           const lang = nl > -1 ? chunk.slice(0, nl).trim() || 'code' : 'code';
           const code = (nl > -1 ? chunk.slice(nl + 1) : chunk).trim();
+          const cmdMatch = lang === 'code' && !code.includes('\n') && code.match(/^(rename|delete|close)\s+(.+)$/i);
+          if (cmdMatch) {
+            lang = cmdMatch.toLowerCase();
+            code = cmdMatch.trim();
+          }
 
           if (lang.toLowerCase() === 'rename') {
             const parts = code.split('->').map(s => s.trim());
