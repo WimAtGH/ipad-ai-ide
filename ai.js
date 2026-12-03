@@ -323,6 +323,8 @@
       : 'https://openrouter.ai/api/v1/chat/completions';
     const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
     const t0 = performance.now();
+    if (activeCtrl) activeCtrl.abort();
+    activeCtrl = new AbortController();
 
     try {
       const res = await fetch(url, {
