@@ -286,9 +286,10 @@
 
     // Send only the last 4 turns + a single snapshot of the current active file
     const outgoing = [
-      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files.' },
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. Return complete, clean code inside fenced markdown code blocks when editing files. To rename the active file, output a ```rename fenced block containing only the new filename (e.g. ```rename\napp.html\n```).' },
       ...messages.slice(-4)
     ];
+
 
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
