@@ -52,6 +52,7 @@
         <span>Provider</span>
         <select id="ai-prov" class="ai-select">
           <option value="groq">Groq (openai/gpt-oss-120b)</option>
+          <option value="nvidia">NVIDIA (Nemotron 3 Ultra 550B)</option>
           <option value="openrouter">OpenRouter (Free / Custom)</option>
         </select>
       </div>
