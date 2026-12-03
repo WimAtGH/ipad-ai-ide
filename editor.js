@@ -281,13 +281,20 @@ window.IDE = {
     loadActiveFile();
     return true;
   },
-  replaceActiveContent(newCode) {
-    const f = getActiveFile();
-    if (!f) return;
-    f.content = newCode;
-    editor.setValue(newCode);
+    renameFile(oldName, newName) {
+    const cleanNew = (newName || '').trim();
+    if (!cleanNew) return false;
+    const f = oldName
+      ? state.files.find(x => x.name === oldName)
+      : getActiveFile();
+    if (!f) return false;
+    const collision = state.files.find(x => x.name === cleanNew && x.id !== f.id);
+    if (collision) return false;
+    f.name = cleanNew;
     saveState();
-  }
+    loadActiveFile();
+    return true;
+  },
 };
 
 loadActiveFile();
