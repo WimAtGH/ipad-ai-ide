@@ -131,6 +131,33 @@
             const newName = parts.length > 1 ? parts[1] : parts[0];
             let prevName = null;
 
+          if (lang.toLowerCase() === 'delete') {
+            const targetName = code.trim();
+            const wrap = document.createElement('div');
+            wrap.className = 'code-wrap';
+            const bar = document.createElement('div');
+            bar.className = 'code-bar';
+            bar.innerHTML = `<span>Delete → <strong>${targetName}</strong></span>`;
+
+            const btns = document.createElement('div');
+            btns.style.cssText = 'display:flex;gap:4px;';
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Delete';
+            delBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+            delBtn.onclick = () => {
+              const ok = window.IDE.deleteFile(targetName);
+              delBtn.textContent = ok ? 'Deleted!' : 'Not found';
+              setTimeout(() => (delBtn.textContent = 'Delete'), 1400);
+            };
+
+            btns.append(delBtn);
+            bar.appendChild(btns);
+            wrap.appendChild(bar);
+            div.appendChild(wrap);
+            return;
+          }
+
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap';
             const bar = document.createElement('div');
@@ -170,6 +197,7 @@
             return;
           }
 
+          const targetFile = lang.toLowerCase().startsWith('file:') ? lang.slice(5).trim() : null;
           const lineCount = code.split('\n').length;
           const wrap = document.createElement('div');
           wrap.className = 'code-wrap';
@@ -177,7 +205,9 @@
           const bar = document.createElement('div');
           bar.className = 'code-bar';
           const labelSpan = document.createElement('span');
-          labelSpan.textContent = `${lang} (${lineCount} lines)`;
+          labelSpan.textContent = targetFile
+            ? `New/Edit: ${targetFile} (${lineCount} lines)`
+            : `${lang} (${lineCount} lines)`;
           bar.appendChild(labelSpan);
 
           const btns = document.createElement('div');
