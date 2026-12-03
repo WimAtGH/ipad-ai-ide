@@ -496,10 +496,13 @@
     }
 
     const statusDiv = appendMessage('assistant', 'Thinking...');
+    const nvUrl = 'https:' + '//' + ['integrate', 'api', 'nvidia', 'com'].join('.') + '/v1/chat/completions';
     const url = isGroq
       ? 'https://api.groq.com/openai/v1/chat/completions'
-      : 'https://openrouter.ai/api/v1/chat/completions';
-    const model = isGroq ? 'openai/gpt-oss-120b' : (cfg.orModel || 'openrouter/free').trim();
+      : (isNv ? nvUrl : 'https://openrouter.ai/api/v1/chat/completions');
+    const model = isGroq
+      ? 'openai/gpt-oss-120b'
+      : (isNv ? 'nvidia/nemotron-3-ultra-550b-a55b' : (cfg.orModel || 'openrouter/free').trim());
     const t0 = performance.now();
     if (activeCtrl) activeCtrl.abort();
     activeCtrl = new AbortController();
