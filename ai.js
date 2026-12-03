@@ -331,6 +331,7 @@
         method: 'POST',
         mode: 'cors',
         credentials: 'omit',
+        signal: activeCtrl.signal,
         headers: {
           'Authorization': 'Bearer ' + cred,
           'Content-Type': 'application/json'
