@@ -72,11 +72,6 @@
         <span style="margin-top:4px;">Model Name (optional)</span>
         <textarea id="model-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="local"></textarea>
       </div>
-    </div>
-      <div class="ai-row" id="row-groq">
-        <span>Groq Credential</span>
-        <textarea id="cred-g" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="gsk_..."></textarea>
-      </div>
       <div class="ai-row" id="row-or" style="display:none;">
         <span>OpenRouter Credential</span>
         <textarea id="cred-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="sk-or-..."></textarea>
