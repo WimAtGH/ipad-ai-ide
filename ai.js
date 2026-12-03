@@ -127,12 +127,12 @@
           }
         } else {
           const nl = chunk.indexOf('\n');
-          const lang = nl > -1 ? chunk.slice(0, nl).trim() || 'code' : 'code';
-          const code = (nl > -1 ? chunk.slice(nl + 1) : chunk).trim();
+          let lang = nl > -1 ? chunk.slice(0, nl).trim() || 'code' : 'code';
+          let code = (nl > -1 ? chunk.slice(nl + 1) : chunk).trim();
           const cmdMatch = lang === 'code' && !code.includes('\n') && code.match(/^(rename|delete|close)\s+(.+)$/i);
           if (cmdMatch) {
-            lang = cmdMatch.toLowerCase();
-            code = cmdMatch.trim();
+            lang = cmdMatch[1].toLowerCase();
+            code = cmdMatch[2].trim();
           }
 
           if (lang.toLowerCase() === 'rename') {
