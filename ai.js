@@ -82,6 +82,7 @@
   const provEl = document.getElementById('ai-prov');
   const gEl = document.getElementById('cred-g');
   const oEl = document.getElementById('cred-o');
+  const nEl = document.getElementById('cred-n');
   const mEl = document.getElementById('model-o');
   const ctxEl = document.getElementById('ai-ctx');
   const promptEl = document.getElementById('ai-prompt');
