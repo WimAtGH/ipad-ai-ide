@@ -52,10 +52,27 @@
         <span>Provider</span>
         <select id="ai-prov" class="ai-select">
           <option value="groq">Groq (openai/gpt-oss-120b)</option>
-          <option value="nvidia">NVIDIA (Nemotron 3 Ultra 550B)</option>
           <option value="openrouter">OpenRouter (Free / Custom)</option>
+          <option value="local">Local (ToshLLM / llama.cpp)</option>
         </select>
       </div>
+      <div class="ai-row" id="row-groq">
+        <span>Groq Credential</span>
+        <textarea id="cred-g" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="gsk_..."></textarea>
+      </div>
+      <div class="ai-row" id="row-or" style="display:none;">
+        <span>OpenRouter Credential</span>
+        <textarea id="cred-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="sk-or-..."></textarea>
+        <span style="margin-top:4px;">OpenRouter Model</span>
+        <textarea id="model-o" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      </div>
+      <div class="ai-row" id="row-local" style="display:none;">
+        <span>Local Server URL</span>
+        <textarea id="url-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="http://127.0.0.1:8080"></textarea>
+        <span style="margin-top:4px;">Model Name (optional)</span>
+        <textarea id="model-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="local"></textarea>
+      </div>
+    </div>
       <div class="ai-row" id="row-groq">
         <span>Groq Credential</span>
         <textarea id="cred-g" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="gsk_..."></textarea>
