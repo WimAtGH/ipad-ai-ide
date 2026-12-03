@@ -91,6 +91,7 @@
   provEl.value = cfg.provider;
   gEl.value = cfg.groqCred;
   oEl.value = cfg.orCred;
+  nEl.value = cfg.nvCred || '';
   mEl.value = cfg.orModel;
   ctxEl.checked = cfg.includeFile;
 
