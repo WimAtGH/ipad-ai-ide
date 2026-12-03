@@ -496,7 +496,7 @@
 
     // Send only the last 4 turns + a single snapshot of the current active file
     const outgoing = [
-      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. To read another open tab before editing it, output ONLY ```read\nfilename.ext\n```. For targeted edits, prefer a ```patch or ```patch:filename.ext fenced block using exact lines:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor full rewrites, output complete code in a single fenced block. To create/write a named file, use ```file:filename.ext. To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. NEVER output XML tool tags like <tool_call> or <ifm|tool_calls>. Always respond using standard markdown triple-backtick fenced blocks. To read another open tab first, output ONLY ```read\nfilename.ext\n```. For targeted edits, prefer ```patch or ```patch:filename.ext with:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor new files or full rewrites, output the complete code inside ```file:filename.ext (or ```html / ```js). To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
       ...messages.slice(-4)
     ];
 
