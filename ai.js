@@ -234,7 +234,11 @@
           applyBtn.onclick = () => {
             const f = window.IDE.getActiveFile();
             if (f) backupCode = f.content;
-            window.IDE.replaceActiveContent(code);
+            if (targetFile && window.IDE.writeFile) {
+              window.IDE.writeFile(targetFile, code);
+            } else {
+              window.IDE.replaceActiveContent(code);
+            }
             if (window.IDE.checkSyntax) {
               const check = window.IDE.checkSyntax();
               if (!check.ok) {
