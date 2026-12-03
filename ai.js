@@ -6,6 +6,7 @@
   );
   const saveCfg = () => localStorage.setItem(AI_KEY, JSON.stringify(cfg));
   const messages = [];
+  let activeCtrl = null;
 
   const style = document.createElement('style');
   style.textContent = `
@@ -104,7 +105,11 @@
 
   document.getElementById('ai-toggle-cfg').onclick = () => document.getElementById('ai-cfg-box').classList.toggle('hidden');
   document.getElementById('ai-close').onclick = () => drawer.classList.remove('open');
-  document.getElementById('ai-clear').onclick = () => { messages.length = 0; msgsEl.innerHTML = ''; };
+  document.getElementById('ai-clear').onclick = () => {
+    if (activeCtrl) { activeCtrl.abort(); activeCtrl = null; }
+    messages.length = 0;
+    msgsEl.innerHTML = '';
+  };
 
   function appendMessage(role, text) {
     const div = document.createElement('div');
