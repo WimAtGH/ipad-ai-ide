@@ -137,8 +137,8 @@
 
           if (lang.toLowerCase() === 'rename') {
             const parts = code.split('->').map(s => s.trim());
-            const oldName = parts.length > 1 ? parts : null;
-            const newName = parts.length > 1 ? parts : parts;
+            const oldName = parts.length > 1 ? parts[0] : null;
+            const newName = parts.length > 1 ? parts[1] : parts[0];
             let prevName = null;
 
             const wrap = document.createElement('div');
