@@ -106,6 +106,7 @@
   provEl.onchange = () => { cfg.provider = provEl.value; saveCfg(); syncProviderUI(); };
   gEl.oninput = () => { cfg.groqCred = gEl.value.trim(); saveCfg(); };
   oEl.oninput = () => { cfg.orCred = oEl.value.trim(); saveCfg(); };
+  nEl.oninput = () => { cfg.nvCred = nEl.value.trim(); saveCfg(); };
   mEl.oninput = () => { cfg.orModel = mEl.value.trim() || 'openrouter/free'; saveCfg(); };
   ctxEl.onchange = () => { cfg.includeFile = ctxEl.checked; saveCfg(); };
 
