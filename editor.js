@@ -125,10 +125,13 @@ document.getElementById('file-input').onchange = (e) => {
 
 document.getElementById('btn-save').onclick = () => {
   const f = getActiveFile();
+  if (!f) return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([f.content], { type: 'text/plain' }));
+  const url = URL.createObjectURL(new Blob([f.content], { type: 'application/octet-stream' }));
+  a.href = url;
   a.download = f.name;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 let detachedWin = null;
