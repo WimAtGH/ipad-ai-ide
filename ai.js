@@ -101,7 +101,8 @@
   const provEl = document.getElementById('ai-prov');
   const gEl = document.getElementById('cred-g');
   const oEl = document.getElementById('cred-o');
-  const nEl = document.getElementById('cred-n');
+  const lUrlEl = document.getElementById('url-l');
+  const lModEl = document.getElementById('model-l');
   const mEl = document.getElementById('model-o');
   const ctxEl = document.getElementById('ai-ctx');
   const promptEl = document.getElementById('ai-prompt');
@@ -110,14 +111,15 @@
   provEl.value = cfg.provider;
   gEl.value = cfg.groqCred;
   oEl.value = cfg.orCred;
-  nEl.value = cfg.nvCred || '';
+  lUrlEl.value = cfg.localUrl || 'http://127.0.0.1:8080';
+  lModEl.value = cfg.localModel || 'local';
   mEl.value = cfg.orModel;
   ctxEl.checked = cfg.includeFile;
 
   function syncProviderUI() {
     document.getElementById('row-groq').style.display = provEl.value === 'groq' ? 'flex' : 'none';
     document.getElementById('row-or').style.display = provEl.value === 'openrouter' ? 'flex' : 'none';
-    document.getElementById('row-nv').style.display = provEl.value === 'nvidia' ? 'flex' : 'none';
+    document.getElementById('row-local').style.display = provEl.value === 'local' ? 'flex' : 'none';
   }
 
   syncProviderUI();
@@ -125,7 +127,8 @@
   provEl.onchange = () => { cfg.provider = provEl.value; saveCfg(); syncProviderUI(); };
   gEl.oninput = () => { cfg.groqCred = gEl.value.trim(); saveCfg(); };
   oEl.oninput = () => { cfg.orCred = oEl.value.trim(); saveCfg(); };
-  nEl.oninput = () => { cfg.nvCred = nEl.value.trim(); saveCfg(); };
+  lUrlEl.oninput = () => { cfg.localUrl = lUrlEl.value.trim() || 'http://127.0.0.1:8080'; saveCfg(); };
+  lModEl.oninput = () => { cfg.localModel = lModEl.value.trim() || 'local'; saveCfg(); };
   mEl.oninput = () => { cfg.orModel = mEl.value.trim() || 'openrouter/free'; saveCfg(); };
   ctxEl.onchange = () => { cfg.includeFile = ctxEl.checked; saveCfg(); };
 
