@@ -207,13 +207,136 @@
             return;
           }
 
-            if (lang.toLowerCase() === 'patch') {
+          if (lang.toLowerCase() === 'patch' || lang.toLowerCase().startsWith('patch:')) {
+            const patchTarget = lang.includes(':') ? lang.slice(lang.indexOf(':') + 1).trim() : null;
             const blocks = [];
             const re = /<<<SEARCH\n([\s\S]*?)\n===\n([\s\S]*?)\n>>>/g;
             let m;
             while ((m = re.exec(code)) !== null) {
               blocks.push({ search: m[1], replace: m[2] });
             }
+
+            const wrap = document.createElement('div');
+            wrap.className = 'code-wrap';
+            const bar = document.createElement('div');
+            bar.className = 'code-bar';
+            const labelSpan = document.createElement('span');
+            const targetTag = patchTarget ? ` → ${patchTarget}` : '';
+            labelSpan.textContent = `Patch${targetTag} (${blocks.length} edit${blocks.length === 1 ? '' : 's'})`;
+            bar.appendChild(labelSpan);
+
+            const btns = document.createElement('div');
+            btns.style.cssText = 'display:flex;gap:4px;';
+
+            const pre = document.createElement('pre');
+            pre.className = 'code-pre';
+            pre.textContent = code;
+            pre.style.display = 'none';
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.textContent = 'Show';
+            toggleBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+            toggleBtn.onclick = () => {
+              const hidden = pre.style.display === 'none';
+              pre.style.display = hidden ? 'block' : 'none';
+              toggleBtn.textContent = hidden ? 'Hide' : 'Show';
+            };
+
+            let backupCode = null;
+            let resolvedName = patchTarget;
+            const applyBtn = document.createElement('button');
+            applyBtn.textContent = 'Apply';
+            applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+            applyBtn.onclick = () => {
+              if (!blocks.length) return;
+              const activeF = window.IDE.getActiveFile();
+              resolvedName = patchTarget || (activeF ? activeF.name : null);
+              const original = patchTarget && window.IDE.readFile
+                ? window.IDE.readFile(patchTarget)
+                : (activeF ? activeF.content : null);
+
+              if (original === null) {
+                labelSpan.textContent = `⚠️ File not found: ${patchTarget}`;
+                labelSpan.style.color = '#f87171';
+                return;
+              }
+
+              backupCode = original;
+              let updated = original;
+              let matched = 0;
+
+              for (const b of blocks) {
+                if (updated.includes(b.search)) {
+                  updated = updated.replace(b.search, () => b.replace);
+                  matched++;
+                } else {
+                  const trimSearch = b.search.split('\n').map(l => l.trim()).join('\n');
+                  const lines = updated.split('\n');
+                  const sLen = b.search.split('\n').length;
+                  for (let i = 0; i <= lines.length - sLen; i++) {
+                    const sliceTrim = lines.slice(i, i + sLen).map(l => l.trim()).join('\n');
+                    if (sliceTrim === trimSearch) {
+                      lines.splice(i, sLen, b.replace);
+                      updated = lines.join('\n');
+                      matched++;
+                      break;
+                    }
+                  }
+                }
+              }
+
+              if (matched === 0) {
+                labelSpan.textContent = `⚠️ Search block not found${targetTag}`;
+                labelSpan.style.color = '#f87171';
+                return;
+              }
+
+              if (patchTarget && window.IDE.writeFile) {
+                window.IDE.writeFile(patchTarget, updated);
+              } else {
+                window.IDE.replaceActiveContent(updated);
+              }
+
+              if (window.IDE.checkSyntax) {
+                const check = window.IDE.checkSyntax(resolvedName, updated);
+                if (!check.ok) {
+                  labelSpan.textContent = `⚠️ ${check.error}`;
+                  labelSpan.style.color = '#f87171';
+                } else {
+                  labelSpan.textContent = `Patched${targetTag} (${matched}/${blocks.length})`;
+                  labelSpan.style.color = '';
+                }
+              } else {
+                labelSpan.textContent = `Patched${targetTag} (${matched}/${blocks.length})`;
+              }
+              applyBtn.textContent = 'Applied!';
+              setTimeout(() => (applyBtn.textContent = 'Apply'), 1200);
+            };
+
+            const undoBtn = document.createElement('button');
+            undoBtn.textContent = 'Undo';
+            undoBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+            undoBtn.onclick = () => {
+              if (backupCode === null) return;
+              if (patchTarget && window.IDE.writeFile) {
+                window.IDE.writeFile(patchTarget, backupCode);
+              } else {
+                window.IDE.replaceActiveContent(backupCode);
+              }
+              labelSpan.textContent = `Patch${targetTag} (${blocks.length} edit${blocks.length === 1 ? '' : 's'})`;
+              labelSpan.style.color = '';
+              undoBtn.textContent = 'Undone!';
+              setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
+            };
+
+            btns.append(toggleBtn, applyBtn, undoBtn);
+            bar.appendChild(btns);
+            wrap.append(bar, pre);
+            div.appendChild(wrap);
+
+            if (idx === 1) setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
+            return;
+          }
 
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap';
