@@ -358,7 +358,10 @@
       meta.textContent = `${outTokens} tokens • ${elapsedSec.toFixed(2)}s • ${tps} tok/s`;
       msgDiv.appendChild(meta);
     } catch (err) {
+      if (err.name === 'AbortError') return;
       statusDiv.textContent = `Error (${url.split('/')[2]}, key len ${cred.length}): ${err.message}`;
+    } finally {
+      activeCtrl = null;
     }
   }
 
