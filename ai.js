@@ -197,45 +197,6 @@
             return;
           }
 
-            const wrap = document.createElement('div');
-            wrap.className = 'code-wrap';
-            const bar = document.createElement('div');
-            bar.className = 'code-bar';
-            bar.innerHTML = `<span>Rename → <strong>${newName}</strong></span>`;
-
-            const btns = document.createElement('div');
-            btns.style.cssText = 'display:flex;gap:4px;';
-
-            const applyBtn = document.createElement('button');
-            applyBtn.textContent = 'Rename';
-            applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
-            applyBtn.onclick = () => {
-              const f = oldName ? { name: oldName } : window.IDE.getActiveFile();
-              if (!f) return;
-              prevName = f.name;
-              const ok = window.IDE.renameFile(oldName, newName);
-              applyBtn.textContent = ok ? 'Renamed!' : 'Name exists';
-              setTimeout(() => (applyBtn.textContent = 'Rename'), 1400);
-            };
-
-            const undoBtn = document.createElement('button');
-            undoBtn.textContent = 'Undo';
-            undoBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
-            undoBtn.onclick = () => {
-              if (!prevName) return;
-              window.IDE.renameFile(newName, prevName);
-              undoBtn.textContent = 'Undone!';
-              setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
-            };
-
-            btns.append(applyBtn, undoBtn);
-            bar.appendChild(btns);
-            wrap.appendChild(bar);
-            div.appendChild(wrap);
-            setTimeout(() => { if (window.IDE && window.IDE.renameFile) applyBtn.click(); }, 0);
-            return;
-          }
-
           const targetFile = lang.toLowerCase().startsWith('file:') ? lang.slice(5).trim() : null;
           const lineCount = code.split('\n').length;
           const wrap = document.createElement('div');
