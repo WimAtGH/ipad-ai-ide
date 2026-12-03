@@ -538,8 +538,10 @@
       }
     } catch (err) {
       if (err.name === 'AbortError') return;
+      if (!statusDiv.parentNode) msgsEl.appendChild(statusDiv);
       statusDiv.textContent = `Error (${url.split('/')[2]}, key len ${cred.length}): ${err.message}`;
     } finally {
+
       activeCtrl = null;
     }
   }
