@@ -459,11 +459,14 @@
       }
       return;
     }
-    const isGroq = cfg.provider === 'groq';
-    const rawCred = isGroq ? cfg.groqCred : cfg.orCred;
-    const cred = rawCred.replace(/[^a-zA-Z0-9._-]/g, '');
+    const prov = cfg.provider;
+    const isGroq = prov === 'groq';
+    const isNv = prov === 'nvidia';
+    const rawCred = isGroq ? cfg.groqCred : (isNv ? cfg.nvCred : cfg.orCred);
+    const cred = (rawCred || '').replace(/[^a-zA-Z0-9._-]/g, '');
     if (!cred) {
-      appendMessage('assistant', `Please enter your ${isGroq ? 'Groq' : 'OpenRouter'} credential above first.`);
+      const label = isGroq ? 'Groq' : (isNv ? 'NVIDIA' : 'OpenRouter');
+      appendMessage('assistant', `Please enter your ${label} credential above first.`);
       return;
     }
 
