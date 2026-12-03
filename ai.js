@@ -520,23 +520,23 @@
     return div;
   }
 
-    async function sendPrompt() {
-    const text = promptEl.value.trim();
+    async function sendPrompt(autoPrompt, hop = 0) {
+    const isAuto = typeof autoPrompt === 'string';
+    const text = isAuto ? autoPrompt.trim() : promptEl.value.trim();
     if (!text) return;
     const slash = text.match(/^\/(new|rename|delete|close)\s*(.*)$/i);
-    if (slash && window.IDE) {
+    if (!isAuto && slash && window.IDE) {
       const cmd = slash[1].toLowerCase();
       const arg = slash[2].trim();
       promptEl.value = '';
       appendMessage('user', text);
-        if (cmd === 'new' && arg) {
+      if (cmd === 'new' && arg) {
         if (window.IDE.readFile && window.IDE.readFile(arg) !== null) {
           appendMessage('assistant', `⚠️ "${arg}" already exists! Use /rename or pick another name.`);
         } else {
           window.IDE.writeFile(arg, '');
           appendMessage('assistant', `Created blank file: ${arg}`);
         }
-
       } else if (cmd === 'rename' && arg) {
         const parts = arg.split(/\s+to\s+|->/i).map(s => s.trim());
         const ok = parts.length > 1
@@ -560,15 +560,17 @@
       return;
     }
 
-    promptEl.value = '';
-    appendMessage('user', text);
+    if (!isAuto) {
+      promptEl.value = '';
+      appendMessage('user', text);
+    }
 
-        // Keep only short prompt text in history so tokens never blow up
+    // Keep only short prompt text in history so tokens never blow up
     messages.push({ role: 'user', content: text });
 
     // Send only the last 4 turns + a single snapshot of the current active file
-        const outgoing = [
-      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. For targeted edits to the active file, prefer a ```patch fenced block using exact lines:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor full rewrites, output complete code in a single fenced block. To create/write a named file, use ```file:filename.ext. To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
+    const outgoing = [
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. To read another open tab before editing it, output ONLY ```read\nfilename.ext\n```. For targeted edits, prefer a ```patch or ```patch:filename.ext fenced block using exact lines:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor full rewrites, output complete code in a single fenced block. To create/write a named file, use ```file:filename.ext. To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
       ...messages.slice(-4)
     ];
 
@@ -621,8 +623,18 @@
 
       const meta = document.createElement('div');
       meta.style.cssText = 'margin-top:6px;font-size:11px;color:var(--muted);text-align:right;';
-      meta.textContent = `${outTokens} tokens • ${elapsedSec.toFixed(2)}s • ${tps} tok/s`;
+      meta.textContent = `\${outTokens} tokens • elapsedSec.toFixed(2)s • {tps} tok/s`;
       msgDiv.appendChild(meta);
+
+      const readMatch = reply.match(/```read\s*\n([^\n`]+)\n```/i);
+      if (readMatch && hop < 2 && window.IDE && window.IDE.readFile) {
+        const reqName = readMatch[1].trim();
+        const fileData = window.IDE.readFile(reqName);
+        const followUp = fileData !== null
+          ? `Contents of ${reqName}:\n\`\`\`\n${fileData}\n\`\`\``
+          : `File "${reqName}" is not open in any tab.`;
+        setTimeout(() => sendPrompt(followUp, hop + 1), 50);
+      }
     } catch (err) {
       if (err.name === 'AbortError') return;
       statusDiv.textContent = `Error (${url.split('/')[2]}, key len ${cred.length}): ${err.message}`;
@@ -631,7 +643,7 @@
     }
   }
 
-  document.getElementById('ai-send').onclick = sendPrompt;
+  document.getElementById('ai-send').onclick = () => sendPrompt();
   promptEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
