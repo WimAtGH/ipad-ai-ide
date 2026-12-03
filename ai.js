@@ -406,9 +406,14 @@
       const arg = slash[2].trim();
       promptEl.value = '';
       appendMessage('user', text);
-      if (cmd === 'new' && arg) {
-        window.IDE.writeFile(arg, '');
-        appendMessage('assistant', `Created blank file: ${arg}`);
+        if (cmd === 'new' && arg) {
+        if (window.IDE.readFile && window.IDE.readFile(arg) !== null) {
+          appendMessage('assistant', `⚠️ "${arg}" already exists! Use /rename or pick another name.`);
+        } else {
+          window.IDE.writeFile(arg, '');
+          appendMessage('assistant', `Created blank file: ${arg}`);
+        }
+
       } else if (cmd === 'rename' && arg) {
         const parts = arg.split(/\s+to\s+|->/i).map(s => s.trim());
         const ok = parts.length > 1
