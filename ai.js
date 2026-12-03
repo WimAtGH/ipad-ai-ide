@@ -96,10 +96,11 @@
   ctxEl.checked = cfg.includeFile;
 
   function syncProviderUI() {
-    const isGroq = provEl.value === 'groq';
-    document.getElementById('row-groq').style.display = isGroq ? 'flex' : 'none';
-    document.getElementById('row-or').style.display = isGroq ? 'none' : 'flex';
+    document.getElementById('row-groq').style.display = provEl.value === 'groq' ? 'flex' : 'none';
+    document.getElementById('row-or').style.display = provEl.value === 'openrouter' ? 'flex' : 'none';
+    document.getElementById('row-nv').style.display = provEl.value === 'nvidia' ? 'flex' : 'none';
   }
+
   syncProviderUI();
 
   provEl.onchange = () => { cfg.provider = provEl.value; saveCfg(); syncProviderUI(); };
