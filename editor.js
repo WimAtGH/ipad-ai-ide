@@ -297,6 +297,103 @@ window.IDE = {
   },
 };
 
+// === Per-File Auto-Snapshots & Toolbar Copy/History ===
+(function () {
+  const SNAP_KEY = 'ipad_ide_snaps_v1';
+  const MAX_SNAPS = 8; // Keeps last 8 snapshots per file to stay well within iOS localStorage limits
+  let snapTimer = null;
+
+  function loadSnaps() {
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '{}'); }
+    catch { return {}; }
+  }
+
+  function saveSnapshot(file) {
+    if (!file || !file.name) return;
+    const all = loadSnaps();
+    const list = all[file.name] || [];
+    if (list[0] && list[0].content === file.content) return; // Skip identical content
+    list.unshift({ ts: Date.now(), content: file.content });
+    if (list.length > MAX_SNAPS) list.length = MAX_SNAPS;
+    all[file.name] = list;
+    try {
+      localStorage.setItem(SNAP_KEY, JSON.stringify(all));
+    } catch {
+      // If quota is tight on Safari, trim older entries and retry once
+      Object.keys(all).forEach(k => { all[k] = all[k].slice(0, 3); });
+      try { localStorage.setItem(SNAP_KEY, JSON.stringify(all)); } catch {}
+    }
+  }
+
+  // Auto-snapshot 4s after typing stops
+  if (typeof editor !== 'undefined') {
+    editor.on('change', () => {
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => saveSnapshot(getActiveFile()), 4000);
+    });
+  }
+
+  // Also snapshot right before programmatic overwrites
+  ['replaceActiveContent', 'openOrUpdateFile', 'writeFile'].forEach(fn => {
+    const orig = window.IDE[fn];
+    if (typeof orig === 'function') {
+      window.IDE[fn] = function (...args) {
+        saveSnapshot(getActiveFile());
+        const res = orig.apply(this, args);
+        saveSnapshot(getActiveFile());
+        return res;
+      };
+    }
+  });
+
+  // One-tap Copy button (avoids iPad Safari Select-All truncation)
+  const btnCopy = document.getElementById('btn-copy');
+  if (btnCopy) {
+    btnCopy.onclick = async () => {
+      const f = getActiveFile();
+      const text = f ? f.content : '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const orig = btnCopy.textContent;
+      btnCopy.textContent = 'Copied!';
+      setTimeout(() => { btnCopy.textContent = orig; }, 1200);
+    };
+  }
+
+  // One-tap History / Restore button
+  const btnHistory = document.getElementById('btn-history');
+  if (btnHistory) {
+    btnHistory.onclick = () => {
+      const f = getActiveFile();
+      if (!f) return;
+      const list = loadSnaps()[f.name] || [];
+      if (!list.length) {
+        alert('No snapshots saved yet for ' + f.name + '.');
+        return;
+      }
+      const choices = list.map((s, i) => {
+        const t = new Date(s.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return `${i + 1}. ${t} (${s.content.length} chars)`;
+      }).join('\n');
+      const pick = prompt(`Restore snapshot for ${f.name} (enter number 1-${list.length}):\n\n${choices}`, '1');
+      const idx = parseInt(pick, 10) - 1;
+      if (!isNaN(idx) && list[idx]) {
+        saveSnapshot(f); // Save current state first so restore is reversible
+        window.IDE.replaceActiveContent(list[idx].content);
+      }
+    };
+  }
+})();
+
 loadActiveFile();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
