@@ -187,9 +187,11 @@ function syncPreviewLayout() {
   const resizer = document.getElementById('split-resizer');
   const splitBtn = document.getElementById('btn-toggle-split');
   const isOpen = modal.classList.contains('open');
+  const activeSplit = isOpen && isSplitPreview;
 
-  modal.classList.toggle('split', isOpen && isSplitPreview);
-  resizer.classList.toggle('visible', isOpen && isSplitPreview);
+  modal.classList.toggle('split', activeSplit);
+  resizer.classList.toggle('visible', activeSplit);
+  if (!activeSplit) modal.style.width = '';
   splitBtn.textContent = isSplitPreview ? 'Full' : 'Split';
   setTimeout(() => editor.refresh(), 50);
 }
