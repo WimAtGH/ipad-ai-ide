@@ -594,6 +594,7 @@
     }
   }
 
+  <<<SEARCH
   document.getElementById('ai-send').onclick = () => sendPrompt();
   promptEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -602,3 +603,84 @@
     }
   });
 })();
+===
+  const sendBtn = document.getElementById('ai-send');
+  const enhBtn = document.createElement('button');
+  enhBtn.id = 'ai-enhance';
+  enhBtn.type = 'button';
+  enhBtn.textContent = '✨ Enhance';
+  enhBtn.style.cssText = 'margin-top:6px;width:100%;background:var(--panel-2,#1e293b);border:1px solid var(--border,#334155);color:var(--fg,#e2e8f0);padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer;';
+  sendBtn.parentNode.insertBefore(enhBtn, sendBtn);
+
+  async function enhancePrompt() {
+    const raw = promptEl.value.trim();
+    if (!raw) return;
+    const cfg = typeof loadCfg === 'function' ? loadCfg() : JSON.parse(localStorage.getItem('ai_cfg') || '{}');
+    const prov = cfg.provider || 'groq';
+    const isGroq = prov === 'groq';
+    const isLocal = prov === 'local';
+    const cred = (isGroq ? cfg.groqKey : (isLocal ? (cfg.localKey || 'local') : cfg.orKey) || '').trim();
+    if (!isLocal && !cred) return alert('Add an API key first.');
+
+    const defaultLocal = 'http:' + '//127.0.0.1:8080';
+    const localEndpoint = (cfg.localUrl || defaultLocal).replace(/\/+$/, '') + '/v1/chat/completions';
+    const url = isGroq
+      ? 'https://api.groq.com/openai/v1/chat/completions'
+      : (isLocal ? localEndpoint : 'https://openrouter.ai/api/v1/chat/completions');
+    const model = isGroq
+      ? 'openai/gpt-oss-120b'
+      : (isLocal ? (cfg.localModel || 'local') : (cfg.orModel || 'openrouter/free').trim());
+
+    const f = window.IDE?.getActiveFile?.();
+    const tabs = window.IDE?.listFiles ? window.IDE.listFiles().map(x => x.name).join(', ') : '';
+    const ctx = (f ? `Active file: ${f.name}. ` : '') + (tabs ? `Open tabs: ${tabs}.` : '');
+
+    enhBtn.disabled = true;
+    enhBtn.textContent = 'Enhancing...';
+    if (activeCtrl) activeCtrl.abort();
+    activeCtrl = new AbortController();
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        signal: activeCtrl.signal,
+        headers: {
+          'Authorization': 'Bearer ' + cred,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: 'system',
+              content: 'Rewrite the user\'s rough coding request into a clear, specific, concise prompt for an AI code editor assistant. Preserve the user\'s exact intent strictly—never add unrequested features or styling changes. Reference exact filenames from the provided IDE context when relevant, and ask for targeted <<<SEARCH / === / >>> patches rather than full file rewrites. Output ONLY the improved prompt text with no quotes or commentary.'
+            },
+            { role: 'user', content: `${ctx}\n\nRough prompt: ${raw}` }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+      const improved = (data.choices?.[0]?.message?.content || '').trim();
+      if (improved) promptEl.value = improved;
+    } catch (err) {
+      if (err.name !== 'AbortError') alert('Enhance failed: ' + err.message);
+    } finally {
+      activeCtrl = null;
+      enhBtn.disabled = false;
+      enhBtn.textContent = '✨ Enhance';
+    }
+  }
+
+  enhBtn.onclick = enhancePrompt;
+  sendBtn.onclick = () => sendPrompt();
+  promptEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendPrompt();
+    }
+  });
+})();
+>>>
