@@ -652,7 +652,11 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
       const improved = (data.choices?.[0]?.message?.content || '').trim();
-      if (improved) promptEl.value = improved;
+      if (improved) {
+        promptEl.value = improved;
+        promptEl.style.height = 'auto';
+        promptEl.style.height = Math.min(promptEl.scrollHeight, 220) + 'px';
+      }
     } catch (err) {
       if (err.name !== 'AbortError') alert('Enhance failed: ' + err.message);
     } finally {
