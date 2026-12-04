@@ -173,6 +173,9 @@ function buildPreviewHTML() {
 let previewBlobUrl = null;
 
 function updateDetachedPreview() {
+  if (document.getElementById('preview-modal').classList.contains('open')) {
+    document.getElementById('preview-frame').srcdoc = buildPreviewHTML();
+  }
   if (!detachedWin || detachedWin.closed) return;
   if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
   const blob = new Blob([buildPreviewHTML()], { type: 'text/html' });
