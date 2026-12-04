@@ -185,13 +185,17 @@ let isSplitPreview = window.innerWidth > 760;
 function syncPreviewLayout() {
   const modal = document.getElementById('preview-modal');
   const resizer = document.getElementById('split-resizer');
+  const editorWrap = document.getElementById('editor-wrap');
   const splitBtn = document.getElementById('btn-toggle-split');
   const isOpen = modal.classList.contains('open');
   const activeSplit = isOpen && isSplitPreview;
+  const activeFull = isOpen && !isSplitPreview;
 
   modal.classList.toggle('split', activeSplit);
   resizer.classList.toggle('visible', activeSplit);
-  if (!activeSplit) modal.style.width = '';
+  editorWrap.style.display = activeFull ? 'none' : '';
+  modal.style.width = activeFull ? '100%' : (activeSplit ? modal.style.width : '');
+  modal.style.maxWidth = activeFull ? '100%' : '';
   splitBtn.textContent = isSplitPreview ? 'Full' : 'Split';
   setTimeout(() => editor.refresh(), 50);
 }
