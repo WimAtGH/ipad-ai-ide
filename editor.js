@@ -87,6 +87,9 @@ function renderTabs() {
       saveState(); loadActiveFile();
     };
     bar.appendChild(tab);
+    if (file.id === state.activeId) {
+      requestAnimationFrame(() => tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }));
+    }
   });
 }
 
