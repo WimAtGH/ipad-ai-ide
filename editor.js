@@ -325,13 +325,13 @@ window.IDE = {
     }
   }
 
-  // Auto-snapshot 4s after typing stops
-  if (typeof editor !== 'undefined') {
-    editor.on('change', () => {
-      clearTimeout(snapTimer);
-      snapTimer = setTimeout(() => saveSnapshot(getActiveFile()), 4000);
-    });
-  }
+  // Auto-snapshot 4s after typing/saving stops
+  const origSaveState = saveState;
+  window.saveState = saveState = () => {
+    origSaveState();
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => saveSnapshot(getActiveFile()), 4000);
+  };
 
   // Also snapshot right before programmatic overwrites
   ['replaceActiveContent', 'openOrUpdateFile', 'writeFile'].forEach(fn => {
