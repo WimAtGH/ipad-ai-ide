@@ -655,7 +655,7 @@
       if (improved) {
         promptEl.value = improved;
         promptEl.style.height = 'auto';
-        promptEl.style.height = Math.min(promptEl.scrollHeight, 220) + 'px';
+        promptEl.style.height = Math.min(promptEl.scrollHeight, 140) + 'px';
       }
     } catch (err) {
       if (err.name !== 'AbortError') alert('Enhance failed: ' + err.message);
