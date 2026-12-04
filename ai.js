@@ -64,23 +64,22 @@
         <span>OpenRouter Credential</span>
         <textarea id="cred-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="sk-or-..."></textarea>
         <span style="margin-top:4px;">OpenRouter Model</span>
-        <textarea id="model-o" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        <select id="model-o-preset" class="ai-select">
+          <option value="openrouter/free">openrouter/free (Auto Free)</option>
+          <option value="google/gemini-2.5-flash">google/gemini-2.5-flash (Fast &amp; Smart)</option>
+          <option value="google/gemini-2.5-pro">google/gemini-2.5-pro (Deep Reasoning)</option>
+          <option value="anthropic/claude-sonnet-4">anthropic/claude-sonnet-4 (Top Coding)</option>
+          <option value="deepseek/deepseek-chat">deepseek/deepseek-chat (Value Coding)</option>
+          <option value="qwen/qwen-2.5-coder-32b-instruct">qwen/qwen-2.5-coder-32b-instruct</option>
+          <option value="__custom__">Custom model ID...</option>
+        </select>
+        <textarea id="model-o" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="provider/model-name" style="margin-top:4px;display:none;"></textarea>
       </div>
       <div class="ai-row" id="row-local" style="display:none;">
         <span>Local Server URL</span>
         <textarea id="url-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="http://127.0.0.1:8080"></textarea>
         <span style="margin-top:4px;">Model Name (optional)</span>
         <textarea id="model-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="local"></textarea>
-      </div>
-      <div class="ai-row" id="row-or" style="display:none;">
-        <span>OpenRouter Credential</span>
-        <textarea id="cred-o" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="sk-or-..."></textarea>
-        <span style="margin-top:4px;">OpenRouter Model</span>
-        <textarea id="model-o" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-      </div>
-      <div class="ai-row" id="row-nv" style="display:none;">
-        <span>NVIDIA NIM Credential</span>
-        <textarea id="cred-n" class="ai-line" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="nvapi-..."></textarea>
       </div>
     </div>
     <div id="ai-msgs"></div>
