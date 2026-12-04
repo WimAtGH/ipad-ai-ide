@@ -216,6 +216,17 @@ window.addEventListener('message', (e) => {
 
 document.getElementById('btn-run').onclick = runPreview;
 document.getElementById('btn-reload-preview').onclick = runPreview;
+
+document.getElementById('btn-toggle-split').onclick = () => {
+  isSplitPreview = !isSplitPreview;
+  syncPreviewLayout();
+};
+
+document.getElementById('btn-close-preview').onclick = () => {
+  document.getElementById('preview-modal').classList.remove('open');
+  syncPreviewLayout();
+};
+
 document.getElementById('btn-popout-preview').onclick = () => {
   if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
   const blob = new Blob([buildPreviewHTML()], { type: 'text/html' });
@@ -226,8 +237,37 @@ document.getElementById('btn-popout-preview').onclick = () => {
     return;
   }
   document.getElementById('preview-modal').classList.remove('open');
+  syncPreviewLayout();
 };
-document.getElementById('btn-close-preview').onclick = () => document.getElementById('preview-modal').classList.remove('open');
+
+// Touch & Mouse Drag Divider for iPad Split Screen
+const resizer = document.getElementById('split-resizer');
+resizer.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  resizer.setPointerCapture(e.pointerId);
+  resizer.classList.add('dragging');
+  const frame = document.getElementById('preview-frame');
+  const modal = document.getElementById('preview-modal');
+  const mainRect = document.querySelector('main').getBoundingClientRect();
+  frame.style.pointerEvents = 'none';
+
+  const onMove = (ev) => {
+    const newWidth = mainRect.right - ev.clientX;
+    modal.style.width = `${Math.max(240, Math.min(mainRect.width - 240, newWidth))}px`;
+    editor.refresh();
+  };
+
+  const onUp = () => {
+    resizer.classList.remove('dragging');
+    frame.style.pointerEvents = 'auto';
+    resizer.removeEventListener('pointermove', onMove);
+    resizer.removeEventListener('pointerup', onUp);
+  };
+
+  resizer.addEventListener('pointermove', onMove);
+  resizer.addEventListener('pointerup', onUp);
+});
+
 document.getElementById('btn-ai').onclick = () => {
   document.getElementById('ai-drawer').classList.toggle('open');
   setTimeout(() => editor.refresh(), 50);
