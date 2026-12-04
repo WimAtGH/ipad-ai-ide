@@ -110,6 +110,26 @@
   mEl.value = cfg.orModel;
   ctxEl.checked = cfg.includeFile;
 
+  function syncOrModelUI() {
+    const val = cfg.orModel || 'openrouter/free';
+    const isPreset = [...mPresetEl.options].some(o => o.value === val && o.value !== '__custom__');
+    mPresetEl.value = isPreset ? val : '__custom__';
+    mEl.style.display = isPreset ? 'none' : 'block';
+    mEl.value = val;
+  }
+  syncOrModelUI();
+  mPresetEl.onchange = () => {
+    if (mPresetEl.value === '__custom__') {
+      mEl.style.display = 'block';
+      mEl.focus();
+    } else {
+      mEl.style.display = 'none';
+      cfg.orModel = mPresetEl.value;
+      mEl.value = cfg.orModel;
+      saveCfg();
+    }
+  };
+
   function syncProviderUI() {
     document.getElementById('row-groq').style.display = provEl.value === 'groq' ? 'flex' : 'none';
     document.getElementById('row-or').style.display = provEl.value === 'openrouter' ? 'flex' : 'none';
