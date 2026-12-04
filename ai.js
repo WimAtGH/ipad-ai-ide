@@ -244,7 +244,7 @@
               : (firstLineMatch ? firstLineMatch[1].trim() : null);
             const cleaned = firstLineMatch ? code.trim().slice(firstLineMatch[0].length) : code.trim();
             const blocks = [];
-            const re = /(?:<<+\s*SEARCH\r?\n)?([\s\S]*?)\r?\n(?:===+|>>>+)\r?\n([\s\S]*?)(?:\r?\n(?:>>>+|===+)|$)/g;
+            const re = /(?:^|\r?\n)(?:<<+\s*SEARCH\r?\n)?([\s\S]*?)\r?\n(?:===+|>>>+)\r?\n([\s\S]*?)(?=\r?\n(?:>>>+|===+)(?:\r?\n|$)|$)/g;
             let m;
             while ((m = re.exec(cleaned)) !== null) {
               if (m[1].trim() || m[2].trim()) blocks.push({ search: m[1], replace: m[2] });
