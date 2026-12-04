@@ -611,11 +611,11 @@
     const cred = (rawCred || '').replace(/[^a-zA-Z0-9._-]/g, '');
     if (!isLocal && !cred) return alert('Add an API key first.');
 
-    const defaultLocal = 'http:' + '//127.0.0.1:8080';
-    const localEndpoint = (cfg.localUrl || defaultLocal).replace(/\/+$/, '') + '/v1/chat/completions';
+    const defaultLocal = ['http:', '', '127.0.0.1:8080'].join('/');
+    const localEndpoint = (cfg.localUrl || defaultLocal).trim().replace(/\/+$/, '') + '/v1/chat/completions';
     const url = isGroq
-      ? 'https:' + '//://groq.com'
-      : (isLocal ? localEndpoint : 'https:' + '//openrouter.ai/api/v1/chat/completions');
+      ? ['https:', '', '://groq.com', 'openai', 'v1', 'chat', 'completions'].join('/')
+      : (isLocal ? localEndpoint : ['https:', '', 'openrouter.ai', 'api', 'v1', 'chat', 'completions'].join('/'));
     const model = isGroq
       ? 'openai/gpt-oss-120b'
       : (isLocal ? (cfg.localModel || 'local') : (cfg.orModel || 'openrouter/free').trim());
