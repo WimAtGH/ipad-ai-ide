@@ -614,12 +614,11 @@
     const defaultLocal = 'http:' + '//127.0.0.1:8080';
     const localEndpoint = (cfg.localUrl || defaultLocal).replace(/\/+$/, '') + '/v1/chat/completions';
     const url = isGroq
-      ? 'https://groq.com'
-      : (isLocal ? localEndpoint : 'https://openrouter.ai');
+      ? 'https:' + '//://groq.com'
+      : (isLocal ? localEndpoint : 'https:' + '//openrouter.ai/api/v1/chat/completions');
     const model = isGroq
       ? 'openai/gpt-oss-120b'
       : (isLocal ? (cfg.localModel || 'local') : (cfg.orModel || 'openrouter/free').trim());
-
     const f = window.IDE?.getActiveFile?.();
     const tabs = window.IDE?.listFiles ? window.IDE.listFiles().map(x => x.name).join(', ') : '';
     const ctx = (f ? `Active file: ${f.name}. ` : '') + (tabs ? `Open tabs: ${tabs}.` : '');
