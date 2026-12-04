@@ -46,13 +46,14 @@ if (window.CodeMirror) {
     if (f) { f.content = cm.getValue(); saveState(); }
   });
   editor = {
+    cm,
     getValue: () => cm.getValue(),
     setValue: (v) => cm.setValue(v),
     setMode: (m) => cm.setOption('mode', m),
     refresh: () => cm.refresh(),
     undo: () => cm.undo()
-
   };
+  window.editor = editor;
 } else {
   const ta = document.createElement('textarea');
   ta.spellcheck = false;
