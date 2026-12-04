@@ -13,7 +13,7 @@ let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
 };
 
 let syncTimer = null;
-const saveState = () => {
+let saveState = () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { if (typeof updateDetachedPreview === 'function') updateDetachedPreview(); }, 400);
