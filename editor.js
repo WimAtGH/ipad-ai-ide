@@ -286,8 +286,12 @@ resizer.addEventListener('pointerdown', (e) => {
 });
 
 document.getElementById('btn-ai').onclick = () => {
-  document.getElementById('ai-drawer').classList.toggle('open');
-  setTimeout(() => editor.refresh(), 50);
+  const aiDrawer = document.getElementById('ai-drawer');
+  const isNowOpen = aiDrawer.classList.toggle('open');
+  if (isNowOpen && document.getElementById('preview-modal').classList.contains('open')) {
+    isSplitPreview = true;
+  }
+  syncPreviewLayout();
 };
 
 window.IDE = {
