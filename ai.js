@@ -352,6 +352,15 @@
                 window.IDE.replaceActiveContent(updated);
               }
 
+              if (window.editor && window.editor.cm && blocks[0]) {
+                const lineIdx = updated.split('\n').findIndex(l => l.includes(blocks[0].replace.split('\n')[0].trim()));
+                if (lineIdx >= 0) {
+                  window.editor.cm.scrollIntoView({ line: lineIdx, ch: 0 }, 120);
+                  window.editor.cm.addLineClass(lineIdx, 'background', 'cm-patch-flash');
+                  setTimeout(() => window.editor.cm.removeLineClass(lineIdx, 'background', 'cm-patch-flash'), 3000);
+                }
+              }
+
               if (window.IDE.checkSyntax) {
                 const check = window.IDE.checkSyntax(resolvedName, updated);
                 if (!check.ok) {
