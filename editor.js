@@ -180,11 +180,26 @@ function updateDetachedPreview() {
   detachedWin.location.replace(previewBlobUrl);
 }
 
+let isSplitPreview = window.innerWidth > 760;
+
+function syncPreviewLayout() {
+  const modal = document.getElementById('preview-modal');
+  const resizer = document.getElementById('split-resizer');
+  const splitBtn = document.getElementById('btn-toggle-split');
+  const isOpen = modal.classList.contains('open');
+
+  modal.classList.toggle('split', isOpen && isSplitPreview);
+  resizer.classList.toggle('visible', isOpen && isSplitPreview);
+  splitBtn.textContent = isSplitPreview ? 'Full' : 'Split';
+  setTimeout(() => editor.refresh(), 50);
+}
+
 function runPreview() {
   const consoleBox = document.getElementById('console-box');
   consoleBox.innerHTML = '<div style="color:#71717a;">Console output:</div>';
   document.getElementById('preview-frame').srcdoc = buildPreviewHTML();
   document.getElementById('preview-modal').classList.add('open');
+  syncPreviewLayout();
   updateDetachedPreview();
 }
 
