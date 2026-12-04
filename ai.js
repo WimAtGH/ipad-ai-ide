@@ -594,16 +594,6 @@
     }
   }
 
-  <<<SEARCH
-  document.getElementById('ai-send').onclick = () => sendPrompt();
-  promptEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendPrompt();
-    }
-  });
-})();
-===
   const sendBtn = document.getElementById('ai-send');
   const enhBtn = document.createElement('button');
   enhBtn.id = 'ai-enhance';
@@ -617,7 +607,8 @@
     if (!raw) return;
     const isGroq = cfg.provider === 'groq';
     const isLocal = cfg.provider === 'local';
-    const cred = (isGroq ? cfg.groqCred : (isLocal ? 'local' : cfg.orCred) || '').trim();
+    const rawCred = isGroq ? cfg.groqCred : (isLocal ? 'local' : cfg.orCred);
+    const cred = (rawCred || '').replace(/[^a-zA-Z0-9._-]/g, '');
     if (!isLocal && !cred) return alert('Add an API key first.');
 
     const defaultLocal = 'http:' + '//127.0.0.1:8080';
