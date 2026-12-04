@@ -368,6 +368,14 @@
             return;
           }
 
+        if (lang.toLowerCase() === 'read') {
+          const badge = document.createElement('div');
+          badge.className = 'code-wrap';
+          badge.innerHTML = `<div class="code-bar"><span>Reading <strong>${code.trim()}</strong>…</span></div>`;
+          div.appendChild(badge);
+          return;
+          }
+
           const targetFile = lang.toLowerCase().startsWith('file:') ? lang.slice(5).trim() : null;
           const lineCount = code.split('\n').length;
           const wrap = document.createElement('div');
