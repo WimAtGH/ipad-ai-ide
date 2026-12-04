@@ -246,7 +246,6 @@ document.getElementById('btn-popout-preview').onclick = () => {
 const resizer = document.getElementById('split-resizer');
 resizer.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  resizer.setPointerCapture(e.pointerId);
   resizer.classList.add('dragging');
   const frame = document.getElementById('preview-frame');
   const modal = document.getElementById('preview-modal');
@@ -262,12 +261,14 @@ resizer.addEventListener('pointerdown', (e) => {
   const onUp = () => {
     resizer.classList.remove('dragging');
     frame.style.pointerEvents = 'auto';
-    resizer.removeEventListener('pointermove', onMove);
-    resizer.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
   };
 
-  resizer.addEventListener('pointermove', onMove);
-  resizer.addEventListener('pointerup', onUp);
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 });
 
 document.getElementById('btn-ai').onclick = () => {
