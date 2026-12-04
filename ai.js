@@ -264,7 +264,28 @@
 
             const pre = document.createElement('pre');
             pre.className = 'code-pre';
-            pre.textContent = code;
+                        if (blocks.length) {
+              blocks.forEach((b, i) => {
+                if (i > 0) {
+                  const sep = document.createElement('div');
+                  sep.style.cssText = 'border-top:1px dashed #27272a;margin:6px 0;';
+                  pre.appendChild(sep);
+                }
+                const addLines = (txt, prefix, bg, color) => {
+                  txt.split('\n').forEach(line => {
+                    const row = document.createElement('div');
+                    row.style.cssText = `background:${bg};color:${color};padding:1px 4px;border-radius:3px;`;
+                    row.textContent = prefix + line;
+                    pre.appendChild(row);
+                  });
+                };
+                addLines(b.search, '- ', 'rgba(248,113,113,0.14)', '#fca5a5');
+                addLines(b.replace, '+ ', 'rgba(52,211,153,0.14)', '#6ee7b7');
+              });
+            } else {
+              pre.textContent = code;
+            }
+
             pre.style.display = 'none';
 
             const toggleBtn = document.createElement('button');
