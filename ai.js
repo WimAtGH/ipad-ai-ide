@@ -736,16 +736,31 @@
     const u = document.getElementById('url-l');
     const m = document.getElementById('model-l');
 
-    sel?.addEventListener('change', () => {
-      const p = presets[sel.value];
-      if (!p || !u || !m) return;
-      u.value = p.url;
-      m.value = p.model;
-      ['input', 'change'].forEach(ev => {
-        u.dispatchEvent(new Event(ev, { bubbles: true }));
-        m.dispatchEvent(new Event(ev, { bubbles: true }));
-      });
-     });
+  // Auto-save your real workers.dev URL locally when you paste/edit it
+  u?.addEventListener('change', () => {
+    if (u.value.includes('.workers.dev') && !u.value.includes('YOUR_SUBDOMAIN')) {
+      localStorage.setItem('nv_relay_url', u.value.trim());
+    }
+  });
+
+  sel?.addEventListener('change', () => {
+    const presets = {
+      toshllm: { url: 'http://127.0.0.1:8080', model: 'local' },
+      'nv-relay': {
+        url: localStorage.getItem('nv_relay_url') || 'https://nv-relay.YOUR_SUBDOMAIN.workers.dev',
+        model: 'nvidia/nemotron-3-ultra-550b-a55b'
+      }
+    };
+
+    const p = presets[sel.value];
+    if (!p || !u || !m) return;
+    u.value = p.url;
+    m.value = p.model;
+    ['input', 'change'].forEach(ev => {
+      u.dispatchEvent(new Event(ev, { bubbles: true }));
+      m.dispatchEvent(new Event(ev, { bubbles: true }));
+    });
+  });
 
      enhBtn.onclick = enhancePrompt;
      sendBtn.onclick = () => sendPrompt();
