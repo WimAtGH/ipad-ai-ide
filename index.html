@@ -108,20 +108,22 @@
   </header>
   <main>
     <div id="editor-wrap"></div>
+    <div id="split-resizer"></div>
+    <div id="preview-modal">
+      <div id="preview-bar">
+        <strong style="color:var(--teal);font-size:14px;">Preview</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-toggle-split">Full</button>
+          <button id="btn-reload-preview">Reload</button>
+          <button id="btn-popout-preview">Pop Out</button>
+          <button id="btn-close-preview" class="primary">Close</button>
+        </div>
+      </div>
+      <iframe id="preview-frame" sandbox="allow-scripts allow-modals"></iframe>
+      <div id="console-box"></div>
+    </div>
     <aside id="ai-drawer"></aside>
   </main>
-  <div id="preview-modal">
-    <div id="preview-bar">
-      <strong style="color:var(--teal);font-size:14px;">Live Sandbox Preview</strong>
-      <div style="display:flex;gap:8px;">
-        <button id="btn-reload-preview">Reload</button>
-        <button id="btn-popout-preview">Pop Out</button>
-        <button id="btn-close-preview" class="primary">Close</button>
-      </div>
-    </div>
-    <iframe id="preview-frame" sandbox="allow-scripts allow-modals"></iframe>
-    <div id="console-box"></div>
-  </div>
   <script>
     (function () {
       const base = 'https:' + '//' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/codemirror/5.65.16/';
