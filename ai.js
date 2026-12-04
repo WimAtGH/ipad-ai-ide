@@ -609,24 +609,22 @@
   enhBtn.id = 'ai-enhance';
   enhBtn.type = 'button';
   enhBtn.textContent = '✨ Enhance';
-  enhBtn.style.cssText = 'margin-top:6px;width:100%;background:var(--panel-2,#1e293b);border:1px solid var(--border,#334155);color:var(--fg,#e2e8f0);padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer;';
+  enhBtn.style.cssText = 'width:100%;background:#1e1e24;border:1px solid #2e2e36;color:#cbd5e1;padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer;';
   sendBtn.parentNode.insertBefore(enhBtn, sendBtn);
 
   async function enhancePrompt() {
     const raw = promptEl.value.trim();
     if (!raw) return;
-    const cfg = typeof loadCfg === 'function' ? loadCfg() : JSON.parse(localStorage.getItem('ai_cfg') || '{}');
-    const prov = cfg.provider || 'groq';
-    const isGroq = prov === 'groq';
-    const isLocal = prov === 'local';
-    const cred = (isGroq ? cfg.groqKey : (isLocal ? (cfg.localKey || 'local') : cfg.orKey) || '').trim();
+    const isGroq = cfg.provider === 'groq';
+    const isLocal = cfg.provider === 'local';
+    const cred = (isGroq ? cfg.groqCred : (isLocal ? 'local' : cfg.orCred) || '').trim();
     if (!isLocal && !cred) return alert('Add an API key first.');
 
     const defaultLocal = 'http:' + '//127.0.0.1:8080';
     const localEndpoint = (cfg.localUrl || defaultLocal).replace(/\/+$/, '') + '/v1/chat/completions';
     const url = isGroq
-      ? 'https://api.groq.com/openai/v1/chat/completions'
-      : (isLocal ? localEndpoint : 'https://openrouter.ai/api/v1/chat/completions');
+      ? 'https://groq.com'
+      : (isLocal ? localEndpoint : 'https://openrouter.ai');
     const model = isGroq
       ? 'openai/gpt-oss-120b'
       : (isLocal ? (cfg.localModel || 'local') : (cfg.orModel || 'openrouter/free').trim());
@@ -683,4 +681,3 @@
     }
   });
 })();
->>>
