@@ -729,7 +729,7 @@
 
     const presets = {
       toshllm: { url: 'http://127.0.0.1:8080', model: 'local' },
-      'nv-relay': { url: 'https://nv-relay.https://nv-relay.sYOUR_SUBDOMAIN.workers.dev/.dev', model: 'nvidia/nemotron-3-ultra-550b-a55b' }
+      'nv-relay': { url: 'https://nv-relay.sYOUR_SUBDOMAIN.workers.dev/.dev', model: 'nvidia/nemotron-3-ultra-550b-a55b' }
     };
 
     const sel = document.getElementById('preset-l');
