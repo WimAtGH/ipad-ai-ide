@@ -85,11 +85,56 @@
     statusEl.textContent = 'Pulled repo files into tabs!';
   };
 
-  // Push currently active tab to GitHub
+  // Lightweight syntax guard (uses window.IDE.checkSyntax if exposed, otherwise built-in check)
+  function validateBeforePush(name, content) {
+    if (window.IDE && typeof window.IDE.checkSyntax === 'function') {
+      return window.IDE.checkSyntax(name, content);
+    }
+    if (name.endsWith('.json')) {
+      try { JSON.parse(content); return { ok: true }; }
+      catch (e) { return { ok: false, error: 'Invalid JSON: ' + e.message }; }
+    }
+    if (name.endsWith('.js')) {
+      try { new Function(content); return { ok: true }; }
+      catch (e) { return { ok: false, error: 'JS SyntaxError: ' + e.message }; }
+    }
+    if (name.endsWith('.html')) {
+      const scripts = [...content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+      for (let i = 0; i < scripts.length; i++) {
+        if (!scripts[i][1].trim()) continue;
+        try { new Function(scripts[i][1]); }
+        catch (e) { return { ok: false, error: `Inline <script> #${i + 1}: ${e.message}` }; }
+      }
+    }
+    return { ok: true };
+  }
+
+  // Push currently active tab to GitHub (with syntax guard + pre-push summary)
   document.getElementById('gh-push').onclick = async () => {
     const cleanTok = cfg.token.replace(/[^\x21-\x7E]/g, '').trim();
     const active = window.IDE.getActiveFile();
     if (!cleanTok || !active) { statusEl.textContent = 'Missing token or active file.'; return; }
+
+    // 1. Pre-push syntax check
+    const checkRes = validateBeforePush(active.name, active.content);
+    const isOk = checkRes === true || (checkRes && checkRes.ok !== false);
+    if (!isOk) {
+      const errMsg = (checkRes && (checkRes.error || checkRes.message)) || String(checkRes);
+      statusEl.textContent = 'Blocked: ' + errMsg;
+      const force = confirm(`⚠️ Syntax issue in ${active.name}:\n${errMsg}\n\nPush anyway?`);
+      if (!force) return;
+    }
+
+    // 2. Pre-push file summary confirmation
+    const lines = active.content.split('\n').length;
+    const bytes = new Blob([active.content]).size;
+    const summary = [
+      `Target: ${cfg.owner}/${cfg.repo} (${cfg.branch})`,
+      `File: ${active.name}`,
+      `Size: ${lines} lines (${bytes} bytes)`,
+      `Syntax: ${isOk ? 'OK ✓' : 'WARNING ⚠️'}`
+    ].join('\n');
+    if (!confirm(`Push active tab to GitHub?\n\n${summary}`)) return;
 
     statusEl.textContent = `Pushing ${active.name}...`;
     try {
