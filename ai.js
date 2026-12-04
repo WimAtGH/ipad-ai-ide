@@ -412,6 +412,10 @@
           applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
           applyBtn.onclick = () => {
             const f = window.IDE.getActiveFile();
+            const existing = targetFile && window.IDE.readFile ? window.IDE.readFile(targetFile) : (f ? f.content : '');
+            if (!targetFile && existing && existing.split('\n').length > 15 && lineCount < existing.split('\n').length * 0.5) {
+              if (!confirm(`Replace ${f.name} (${existing.split('\n').length} lines) with ${lineCount}-line ${lang} snippet?`)) return;
+            }
             if (f) backupCode = f.content;
             if (targetFile && window.IDE.writeFile) {
               window.IDE.writeFile(targetFile, code);
@@ -419,12 +423,12 @@
               window.IDE.replaceActiveContent(code);
             }
             if (window.IDE.checkSyntax) {
-              const check = window.IDE.checkSyntax();
+              const check = window.IDE.checkSyntax(targetFile || (f && f.name), code);
               if (!check.ok) {
                 labelSpan.textContent = `⚠️ ${check.error}`;
                 labelSpan.style.color = '#f87171';
               } else {
-                labelSpan.textContent = `${lang} (${lineCount} lines)`;
+                labelSpan.textContent = `${targetFile ? 'Saved ' + targetFile : lang} (${lineCount} lines)`;
                 labelSpan.style.color = '';
               }
             }
