@@ -97,6 +97,7 @@
   const oEl = document.getElementById('cred-o');
   const lUrlEl = document.getElementById('url-l');
   const lModEl = document.getElementById('model-l');
+  const mPresetEl = document.getElementById('model-o-preset');
   const mEl = document.getElementById('model-o');
   const ctxEl = document.getElementById('ai-ctx');
   const promptEl = document.getElementById('ai-prompt');
