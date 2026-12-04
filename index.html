@@ -60,8 +60,27 @@
     }
     #ai-drawer.open { display: flex; }
     @media (max-width: 760px) { #ai-drawer { position: absolute; inset: 0; width: 100%; border-left: none; } }
+    #split-resizer {
+      display: none; width: 10px; background: var(--border); cursor: col-resize;
+      flex-shrink: 0; position: relative; touch-action: none; z-index: 15;
+    }
+    #split-resizer::after {
+      content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 36px;
+      transform: translateY(-50%); background: #52525b; border-radius: 2px;
+    }
+    #split-resizer.visible { display: block; }
+    #split-resizer.dragging { background: var(--teal); }
+
     #preview-modal { position: fixed; inset: 0; background: var(--bg); z-index: 50; display: none; flex-direction: column; }
     #preview-modal.open { display: flex; }
+    #preview-modal.open.split {
+      position: relative; inset: auto; z-index: 10;
+      width: 50%; min-width: 240px; max-width: calc(100% - 240px); height: 100%;
+    }
+    @media (max-width: 760px) {
+      #preview-modal.open.split { position: fixed; inset: 0; width: 100%; max-width: 100%; z-index: 50; }
+      #split-resizer.visible { display: none; }
+    }
     #preview-bar {
       display: flex; align-items: center; justify-content: space-between;
       padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
