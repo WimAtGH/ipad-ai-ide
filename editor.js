@@ -189,14 +189,21 @@ function syncPreviewLayout() {
   const modal = document.getElementById('preview-modal');
   const resizer = document.getElementById('split-resizer');
   const editorWrap = document.getElementById('editor-wrap');
+  const aiDrawer = document.getElementById('ai-drawer');
   const splitBtn = document.getElementById('btn-toggle-split');
+
   const isOpen = modal.classList.contains('open');
+  const aiOpen = aiDrawer.classList.contains('open');
   const activeSplit = isOpen && isSplitPreview;
   const activeFull = isOpen && !isSplitPreview;
 
   modal.classList.toggle('split', activeSplit);
   resizer.classList.toggle('visible', activeSplit);
-  editorWrap.style.display = activeFull ? 'none' : '';
+
+  editorWrap.style.display = (activeFull || (activeSplit && aiOpen)) ? 'none' : '';
+  aiDrawer.style.flex = (activeSplit && aiOpen) ? '1' : '';
+  aiDrawer.style.width = (activeSplit && aiOpen) ? 'auto' : '';
+
   modal.style.width = activeFull ? '100%' : (activeSplit ? modal.style.width : '');
   modal.style.maxWidth = activeFull ? '100%' : '';
   splitBtn.textContent = isSplitPreview ? 'Full' : 'Split';
