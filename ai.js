@@ -237,12 +237,16 @@
             return;
           }
 
-          if (lang.toLowerCase() === 'patch' || lang.toLowerCase().startsWith('patch:')) {
-            const patchTarget = lang.includes(':') ? lang.slice(lang.indexOf(':') + 1).trim() : null;
+            if (lang.toLowerCase() === 'patch' || lang.toLowerCase().startsWith('patch:')) {
+            const firstLineMatch = code.trim().match(/^([^\n<>]+\.[a-z0-9]{1,6})\r?\n(?=<{2,})/i);
+            const patchTarget = lang.includes(':')
+              ? lang.slice(lang.indexOf(':') + 1).trim()
+              : (firstLineMatch ? firstLineMatch[1].trim() : null);
+            const cleaned = firstLineMatch ? code.trim().slice(firstLineMatch[0].length) : code.trim();
             const blocks = [];
             const re = /(?:<<+\s*SEARCH\r?\n)?([\s\S]*?)\r?\n(?:===+|>>>+)\r?\n([\s\S]*?)(?:\r?\n(?:>>>+|===+)|$)/g;
             let m;
-            while ((m = re.exec(code.trim())) !== null) {
+            while ((m = re.exec(cleaned)) !== null) {
               if (m[1].trim() || m[2].trim()) blocks.push({ search: m[1], replace: m[2] });
             }
 
