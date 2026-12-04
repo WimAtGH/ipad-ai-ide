@@ -78,7 +78,7 @@
       </div>
       <div class="ai-row" id="row-local" style="display:none;">
         <span>Server Preset</span>
-        <select id="preset-l" class="ai-line">
+        <select id="preset-l" class="ai-line" style="-webkit-text-security:none;">
           <option value="">-- Choose Preset --</option>
           <option value="toshllm">ToshLLM / llama.cpp (127.0.0.1:8080)</option>
           <option value="nv-relay">Cloudflare Worker (Nemotron)</option>
