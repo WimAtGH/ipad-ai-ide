@@ -70,8 +70,7 @@
     }
     #split-resizer.visible { display: block; }
     #split-resizer.dragging { background: var(--teal); }
-
-    #preview-modal { position: fixed; inset: 0; background: var(--bg); z-index: 50; display: none; flex-direction: column; }
+    #preview-modal { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: var(--bg); z-index: 50; display: none; flex-direction: column; }
     #preview-modal.open { display: flex; }
     #preview-modal.open.split {
       position: relative; inset: auto; z-index: 10;
