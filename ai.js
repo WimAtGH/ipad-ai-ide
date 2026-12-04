@@ -368,6 +368,110 @@
             return;
           }
 
+        const isPatch = lang.toLowerCase() === 'patch' || lang.toLowerCase().startsWith('patch:');
+        if (isPatch) {
+          const patchTarget = lang.includes(':') ? lang.slice(lang.indexOf(':') + 1).trim() : null;
+          const wrap = document.createElement('div');
+          wrap.className = 'code-wrap';
+          const bar = document.createElement('div');
+          bar.className = 'code-bar';
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = `Patch${patchTarget ? ': ' + patchTarget : ''}`;
+          bar.appendChild(labelSpan);
+
+          const btns = document.createElement('div');
+          btns.style.cssText = 'display:flex;gap:4px;';
+          const pre = document.createElement('pre');
+          pre.className = 'code-pre';
+          pre.textContent = code;
+          pre.style.display = 'none';
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.textContent = 'Show';
+          toggleBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+          toggleBtn.onclick = () => {
+            const hidden = pre.style.display === 'none';
+            pre.style.display = hidden ? 'block' : 'none';
+            toggleBtn.textContent = hidden ? 'Hide' : 'Show';
+          };
+
+          // Resilient parser: handles <<<SEARCH / === / >>> AND swapped >>> / === delimiter orders
+          function parseHunks(raw) {
+            const hunks = [];
+            const re = /<{3,}\s*(?:SEARCH)?\r?\n([\s\S]*?)\r?\n(={3,}|>{3,}(?:\s*REPLACE)?)\r?\n([\s\S]*?)\r?\n(>{3,}(?:\s*REPLACE)?|={3,})(?=\r?\n|$)/g;
+            let m;
+            while ((m = re.exec(raw)) !== null) {
+              hunks.push({ search: m[1], replace: m[3] });
+            }
+            return hunks;
+          }
+
+          let backupCode = null;
+          const applyBtn = document.createElement('button');
+          applyBtn.textContent = 'Apply';
+          applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+          applyBtn.onclick = () => {
+            const f = window.IDE.getActiveFile();
+            const targetName = patchTarget || (f && f.name);
+            let src = patchTarget && window.IDE.readFile ? window.IDE.readFile(patchTarget) : (f ? f.content : null);
+            if (src === null) {
+              labelSpan.textContent = `⚠️ File not found: ${targetName}`;
+              labelSpan.style.color = '#f87171';
+              return;
+            }
+            const hunks = parseHunks(code);
+            if (!hunks.length) {
+              labelSpan.textContent = '⚠️ No valid SEARCH/REPLACE blocks found';
+              labelSpan.style.color = '#f87171';
+              return;
+            }
+            backupCode = src;
+            let matched = 0;
+            for (const h of hunks) {
+              if (src.includes(h.search)) {
+                src = src.replace(h.search, () => h.replace);
+                matched++;
+              }
+            }
+            if (!matched) {
+              labelSpan.textContent = `⚠️ Search snippet not found in ${targetName}`;
+              labelSpan.style.color = '#f87171';
+              return;
+            }
+            if (patchTarget && window.IDE.writeFile) {
+              window.IDE.writeFile(patchTarget, src);
+            } else {
+              window.IDE.replaceActiveContent(src);
+            }
+            labelSpan.textContent = `Patched ${targetName} (${matched}/${hunks.length})`;
+            labelSpan.style.color = '';
+            applyBtn.textContent = 'Applied!';
+            setTimeout(() => (applyBtn.textContent = 'Apply'), 1200);
+          };
+
+          const undoBtn = document.createElement('button');
+          undoBtn.textContent = 'Undo';
+          undoBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
+          undoBtn.onclick = () => {
+            if (backupCode === null) return;
+            if (patchTarget && window.IDE.writeFile) {
+              window.IDE.writeFile(patchTarget, backupCode);
+            } else {
+              window.IDE.replaceActiveContent(backupCode);
+            }
+            labelSpan.textContent = `Patch${patchTarget ? ': ' + patchTarget : ''}`;
+            labelSpan.style.color = '';
+            undoBtn.textContent = 'Undone!';
+            setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
+          };
+
+          btns.append(toggleBtn, applyBtn, undoBtn);
+          bar.appendChild(btns);
+          wrap.append(bar, pre);
+          div.appendChild(wrap);
+          return;
+        }
+
         if (lang.toLowerCase() === 'read') {
           const badge = document.createElement('div');
           badge.className = 'code-wrap';
