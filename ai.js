@@ -240,10 +240,10 @@
           if (lang.toLowerCase() === 'patch' || lang.toLowerCase().startsWith('patch:')) {
             const patchTarget = lang.includes(':') ? lang.slice(lang.indexOf(':') + 1).trim() : null;
             const blocks = [];
-            const re = /<<+SEARCH\n([\s\S]*?)\n===\n([\s\S]*?)(?:\n>>+|$)/g;
+            const re = /(?:<<+\s*SEARCH\r?\n)?([\s\S]*?)\r?\n(?:===+|>>>+)\r?\n([\s\S]*?)(?:\r?\n(?:>>>+|===+)|$)/g;
             let m;
-            while ((m = re.exec(code)) !== null) {
-              blocks.push({ search: m[1], replace: m[2] });
+            while ((m = re.exec(code.trim())) !== null) {
+              if (m[1].trim() || m[2].trim()) blocks.push({ search: m[1], replace: m[2] });
             }
 
             const wrap = document.createElement('div');
