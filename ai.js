@@ -31,7 +31,7 @@
     .code-pre { margin:0; padding:8px; overflow-x:auto; font-family:monospace; font-size:12px; color:#cbd5e1; }
     .ai-foot { padding:8px; border-top:1px solid #27272a; display:flex; flex-direction:column; gap:6px; }
     #ai-prompt {
-      width:100%; min-height:54px; max-height:120px; resize:none; background:#1e1e24;
+      width:100%; min-height:54px; max-height:220px; resize:none; background:#1e1e24;
       color:#cbd5e1; border:1px solid #2e2e36; border-radius:6px; padding:8px; font-size:14px; font-family:inherit;
     }
   `;
