@@ -727,12 +727,32 @@
     }
   }
 
-  enhBtn.onclick = enhancePrompt;
-  sendBtn.onclick = () => sendPrompt();
-  promptEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendPrompt();
-    }
-  });
-})();
+    const presets = {
+      toshllm: { url: 'http://127.0.0.1:8080', model: 'local' },
+      'nv-relay': { url: 'https://nv-relay.YOUR_SUBDOMAIN.workers.dev', model: 'nvidia/nemotron-3-ultra-550b-a55b' }
+    };
+
+    const sel = document.getElementById('preset-l');
+    const u = document.getElementById('url-l');
+    const m = document.getElementById('model-l');
+
+    sel?.addEventListener('change', () => {
+      const p = presets[sel.value];
+      if (!p || !u || !m) return;
+      u.value = p.url;
+      m.value = p.model;
+      ['input', 'change'].forEach(ev => {
+        u.dispatchEvent(new Event(ev, { bubbles: true }));
+        m.dispatchEvent(new Event(ev, { bubbles: true }));
+      });
+     });
+
+     enhBtn.onclick = enhancePrompt;
+     sendBtn.onclick = () => sendPrompt();
+     promptEl.addEventListener('keydown', (e) => {
+       if (e.key === 'Enter' && !e.shiftKey) {
+         e.preventDefault();
+         sendPrompt();
+       }
+     });
+   })();
