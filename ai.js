@@ -143,15 +143,21 @@
       saveCfg();
     }
   };
-  function syncHeaderBadge() {
+    function syncHeaderBadge() {
     const badge = document.getElementById('ai-active-badge');
     if (!badge) return;
-    if (cfg.provider === 'groq') badge.textContent = 'Groq · gpt-oss-120b';
-    else if (cfg.provider === 'openrouter') badge.textContent = (cfg.orModel || 'openrouter/free').split('/').pop();
-    else badge.textContent = `Local · ${cfg.localModel || 'local'}`;
+    if (cfg.provider === 'groq') {
+      badge.textContent = 'Groq · gpt-oss-120b';
+    } else if (cfg.provider === 'openrouter') {
+      badge.textContent = (cfg.orModel || 'openrouter/free').split('/').pop();
+    } else {
+      const url = (cfg.localUrl || '').toLowerCase();
+      const mod = cfg.localModel || 'local';
+      const isLocal = url.includes('127.0.0.1') || url.includes('localhost');
+      const prefix = isLocal ? 'Local' : (url.includes('workers.dev') ? 'Worker' : 'Remote');
+      badge.textContent = `${prefix} · ${mod}`;
+    }
   }
-  syncHeaderBadge();
-
   function syncProviderUI() {
     document.getElementById('row-groq').style.display = provEl.value === 'groq' ? 'flex' : 'none';
     document.getElementById('row-or').style.display = provEl.value === 'openrouter' ? 'flex' : 'none';
