@@ -589,18 +589,22 @@
     messages.push({ role: 'user', content: text });
 
     // Send only the last 4 turns + a single snapshot of the current active file
+    const allTabs = (window.IDE && window.IDE.listFiles)
+      ? window.IDE.listFiles().map(x => x.name).join(', ')
+      : '';
+
+    // Send only the last 4 turns + a single snapshot of the current active file
     const outgoing = [
-      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor. NEVER output XML tool tags like <tool_call> or <ifm|tool_calls>. Always respond using standard markdown triple-backtick fenced blocks. To read another open tab first, output ONLY ```read\nfilename.ext\n```. For targeted edits, prefer ```patch or ```patch:filename.ext with:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor new files or full rewrites, output the complete code inside ```file:filename.ext (or ```html / ```js). To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
+      { role: 'system', content: 'You are an expert web developer assistant inside an iPad code editor.' + (allTabs ? ' Currently open tabs (flat root, no subfolders): ' + allTabs + '.' : '') + ' NEVER output XML tool tags like <tool_call> or <ifm|tool_calls>. Always respond using standard markdown triple-backtick fenced blocks. To read an open tab, output ONLY ```read\nfilename.ext\n``` using an exact tab name from the open tabs list (never guess paths or folders). For targeted edits, prefer ```patch or ```patch:filename.ext with:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\nFor new files or full rewrites, output the complete code inside ```file:filename.ext (or ```html / ```js). To rename, use ```rename\nnewname.ext\n```. To delete, use ```delete\nfilename.ext\n```.' },
       ...messages.slice(-4)
     ];
 
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
-      const allTabs = window.IDE.listFiles ? window.IDE.listFiles().map(x => x.name).join(', ') : '';
       if (f) {
         outgoing[outgoing.length - 1] = {
           role: 'user',
-          content: text + (allTabs ? '\n\nOpen tabs: ' + allTabs : '') + '\n\nActive file (' + f.name + '):\n```\n' + f.content + '\n```'
+          content: text + '\n\nActive file (' + f.name + '):\n```\n' + f.content + '\n```'
         };
       }
     }
