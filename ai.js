@@ -4,10 +4,7 @@
     { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', localUrl: 'http://127.0.0.1:8080', localModel: 'local', includeFile: true },
     JSON.parse(localStorage.getItem(AI_KEY) || '{}')
   );
-    const saveCfg = () => {
-    localStorage.setItem(AI_KEY, JSON.stringify(cfg));
-    if (typeof syncHeaderBadge === 'function') syncHeaderBadge();
-  };
+  const saveCfg = () => localStorage.setItem(AI_KEY, JSON.stringify(cfg));
   const messages = [];
   let activeCtrl = null;
 
@@ -143,26 +140,13 @@
       saveCfg();
     }
   };
-    function syncHeaderBadge() {
-    const badge = document.getElementById('ai-active-badge');
-    if (!badge) return;
-    if (cfg.provider === 'groq') {
-      badge.textContent = 'Groq · gpt-oss-120b';
-    } else if (cfg.provider === 'openrouter') {
-      badge.textContent = (cfg.orModel || 'openrouter/free').split('/').pop();
-    } else {
-      const url = (cfg.localUrl || '').toLowerCase();
-      const mod = cfg.localModel || 'local';
-      const isLocal = url.includes('127.0.0.1') || url.includes('localhost');
-      const prefix = isLocal ? 'Local' : (url.includes('workers.dev') ? 'Worker' : 'Remote');
-      badge.textContent = `${prefix} · ${mod}`;
-    }
-  }
+
   function syncProviderUI() {
     document.getElementById('row-groq').style.display = provEl.value === 'groq' ? 'flex' : 'none';
     document.getElementById('row-or').style.display = provEl.value === 'openrouter' ? 'flex' : 'none';
     document.getElementById('row-local').style.display = provEl.value === 'local' ? 'flex' : 'none';
   }
+
   syncProviderUI();
 
   provEl.onchange = () => { cfg.provider = provEl.value; saveCfg(); syncProviderUI(); };
