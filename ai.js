@@ -4,7 +4,10 @@
     { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', localUrl: 'http://127.0.0.1:8080', localModel: 'local', includeFile: true },
     JSON.parse(localStorage.getItem(AI_KEY) || '{}')
   );
-  const saveCfg = () => localStorage.setItem(AI_KEY, JSON.stringify(cfg));
+    const saveCfg = () => {
+    localStorage.setItem(AI_KEY, JSON.stringify(cfg));
+    if (typeof syncHeaderBadge === 'function') syncHeaderBadge();
+  };
   const messages = [];
   let activeCtrl = null;
 
