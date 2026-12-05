@@ -139,7 +139,12 @@
       ].forEach(f => document.write('<script src="' + base + f + '"><\/script>'));
     })();
   </script>
-  <script>window.onerror = (m, s, l) => alert(m + '\n' + s + ':' + l);</script>
+    <script>
+    window.onerror = (m, s, l) => {
+      if (l === 0 && String(m).includes('Script error')) return true;
+      alert(m + '\n' + s + ':' + l);
+    };
+  </script>
   <script>
     const q = navigator.onLine ? '?t=' + Date.now() : '';
     document.write('<script src="./editor.js' + q + '"><\/script>');
