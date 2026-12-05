@@ -143,13 +143,20 @@
       saveCfg();
     }
   };
+  function syncHeaderBadge() {
+    const badge = document.getElementById('ai-active-badge');
+    if (!badge) return;
+    if (cfg.provider === 'groq') badge.textContent = 'Groq · gpt-oss-120b';
+    else if (cfg.provider === 'openrouter') badge.textContent = (cfg.orModel || 'openrouter/free').split('/').pop();
+    else badge.textContent = `Local · ${cfg.localModel || 'local'}`;
+  }
+  syncHeaderBadge();
 
   function syncProviderUI() {
     document.getElementById('row-groq').style.display = provEl.value === 'groq' ? 'flex' : 'none';
     document.getElementById('row-or').style.display = provEl.value === 'openrouter' ? 'flex' : 'none';
     document.getElementById('row-local').style.display = provEl.value === 'local' ? 'flex' : 'none';
   }
-
   syncProviderUI();
 
   provEl.onchange = () => { cfg.provider = provEl.value; saveCfg(); syncProviderUI(); };
