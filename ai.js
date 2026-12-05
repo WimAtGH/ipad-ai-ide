@@ -471,23 +471,26 @@
           };
 
           let backupCode = null;
+          let backupTarget = null;
           const applyBtn = document.createElement('button');
           applyBtn.textContent = 'Apply';
           applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
           applyBtn.onclick = () => {
             const f = window.IDE.getActiveFile();
             const existing = targetFile && window.IDE.readFile ? window.IDE.readFile(targetFile) : (f ? f.content : '');
-            if (!targetFile && existing && existing.split('\n').length > 15 && lineCount < existing.split('\n').length * 0.5) {
-              if (!confirm(`Replace ${f.name} (${existing.split('\n').length} lines) with ${lineCount}-line ${lang} snippet?`)) return;
+            if (existing && existing.split('\n').length > 15 && lineCount < existing.split('\n').length * 0.5) {
+              const name = targetFile || (f && f.name) || 'active file';
+              if (!confirm(`Replace ${name} (${existing.split('\n').length} lines) with ${lineCount}-line ${lang} snippet?`)) return;
             }
-            if (f) backupCode = f.content;
+            backupTarget = targetFile || (f && f.name);
+            backupCode = existing;
             if (targetFile && window.IDE.writeFile) {
               window.IDE.writeFile(targetFile, code);
             } else {
               window.IDE.replaceActiveContent(code);
             }
             if (window.IDE.checkSyntax) {
-              const check = window.IDE.checkSyntax(targetFile || (f && f.name), code);
+              const check = window.IDE.checkSyntax(backupTarget, code);
               if (!check.ok) {
                 labelSpan.textContent = `⚠️ ${check.error}`;
                 labelSpan.style.color = '#f87171';
@@ -505,8 +508,12 @@
           undoBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
           undoBtn.onclick = () => {
             if (backupCode === null) return;
-            window.IDE.replaceActiveContent(backupCode);
-            labelSpan.textContent = `${lang} (${lineCount} lines)`;
+            if (backupTarget && window.IDE.writeFile) {
+              window.IDE.writeFile(backupTarget, backupCode);
+            } else {
+              window.IDE.replaceActiveContent(backupCode);
+            }
+            labelSpan.textContent = `${targetFile || lang} (${lineCount} lines)`;
             labelSpan.style.color = '';
             undoBtn.textContent = 'Undone!';
             setTimeout(() => (undoBtn.textContent = 'Undo'), 1200);
@@ -517,7 +524,12 @@
           wrap.append(bar, pre);
           div.appendChild(wrap);
 
-          if (idx === 1 && targetFile) setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
+          if (targetFile) {
+            const exists = window.IDE && window.IDE.readFile && window.IDE.readFile(targetFile) !== null;
+            if (!exists) {
+              setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
+            }
+          }
         }
       });
     }
