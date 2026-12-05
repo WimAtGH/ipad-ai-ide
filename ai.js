@@ -40,7 +40,10 @@
   const drawer = document.getElementById('ai-drawer');
   drawer.innerHTML = `
     <div class="ai-head">
-      <strong style="color:var(--teal);font-size:14px;">AI Assistant</strong>
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
+        <strong style="color:var(--teal);font-size:14px;white-space:nowrap;">AI Assistant</strong>
+        <span id="ai-active-badge" style="font-size:11px;color:#a1a1aa;background:#23232a;border:1px solid #2e2e36;padding:2px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+      </div>
       <div style="display:flex;gap:6px;">
         <button id="ai-toggle-cfg">Keys</button>
         <button id="ai-clear">Clear</button>
