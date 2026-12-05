@@ -440,7 +440,7 @@
           return;
           }
 
-          const targetFile = lang.toLowerCase().startsWith('file:') ? lang.slice(5).trim() : null;
+          const targetFile = lang.includes(':') ? lang.split(':').slice(1).join(':').trim() : null;
           const lineCount = code.split('\n').length;
           const wrap = document.createElement('div');
           wrap.className = 'code-wrap';
