@@ -111,7 +111,8 @@
     <div id="preview-modal">
       <div id="preview-bar">
         <strong style="color:var(--teal);font-size:14px;">Preview</strong>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="btn-export-4k" class="primary">Export 4K</button>
           <button id="btn-toggle-split">Full</button>
           <button id="btn-reload-preview">Reload</button>
           <button id="btn-popout-preview">Pop Out</button>
@@ -123,7 +124,7 @@
     </div>
     <aside id="ai-drawer"></aside>
   </main>
-  <script>
+
     (function () {
       const base = 'https:' + '//' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/codemirror/5.65.16/';
       [
