@@ -326,14 +326,40 @@ window.addEventListener('message', (e) => {
     if (btn) { btn.disabled = false; btn.textContent = 'Export 4K'; }
     const blob = new Blob([e.data.buffer], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `stock-4k-${Date.now()}.mp4`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const mb = (blob.size / (1024 * 1024)).toFixed(1);
+
     const box = document.getElementById('console-box');
-    box.innerHTML += '<div style="color:#14b8a6;">[4K Export] Done! Saved MP4 clip.</div>';
+    box.innerHTML += `<div style="color:#14b8a6;">[4K Export] Done! Ready (${mb} MB).</div>`;
     box.scrollTop = box.scrollHeight;
+
+    const old = document.getElementById('mp4-review-modal');
+    if (old) old.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mp4-review-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(12,12,15,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;';
+    overlay.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:960px;">
+        <span style="color:#14b8a6;font-weight:600;font-size:14px;">4K Loop Check (${mb} MB · MP4)</span>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-save-mp4" class="primary">Save MP4</button>
+          <button id="btn-close-mp4">Close</button>
+        </div>
+      </div>
+      <video id="mp4-review-video" src="${url}" loop autoplay muted playsinline controls style="width:100%;max-width:960px;max-height:75dvh;background:#000;border:1px solid #27272a;border-radius:8px;"></video>
+    `;
+    document.body.appendChild(overlay);
+
+    document.getElementById('btn-save-mp4').onclick = () => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `stock-4k-${Date.now()}.mp4`;
+      a.click();
+    };
+    document.getElementById('btn-close-mp4').onclick = () => {
+      URL.revokeObjectURL(url);
+      overlay.remove();
+    };
   } else if (e.data.type === 'ide-export-4k-fail') {
     if (btn) { btn.disabled = false; btn.textContent = 'Export 4K'; }
   }
