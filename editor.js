@@ -274,18 +274,18 @@ window.addEventListener('message', async (ev) => {
       framerate: fps
     });
 
+    let firstFrameUrl = '', lastFrameUrl = '';
     for (let f = 0; f < totalFrames; f++) {
-      while (encoder.encodeQueueSize > 2) {
-        await new Promise(r => setTimeout(r, 10));
-      }
       const t = f / fps;
       if (typeof window.renderAt === 'function') {
         await window.renderAt(t, duration, width, height);
       }
-      const bmp = await createImageBitmap(canvas);
-      const frame = new VideoFrame(bmp, {
-        timestamp: Math.round(t * 1_000_000),
-        duration: Math.round((1 / fps) * 1_000_000)
+      await new Promise(r => requestAnimationFrame(r));
+      if (f === 0) firstFrameUrl = canvas.toDataURL('image/jpeg', 0.7);
+      if (f === totalFrames - 1) lastFrameUrl = canvas.toDataURL('image/jpeg', 0.7);
+      const frame = new VideoFrame(canvas, {
+      timestamp: Math.round(t * 1_000_000),
+      duration: Math.round((1 / fps) * 1_000_000)
       });
       encoder.encode(frame, { keyFrame: f % fps === 0 });
       frame.close();
