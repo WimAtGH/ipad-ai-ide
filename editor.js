@@ -289,8 +289,6 @@ window.addEventListener('message', async (ev) => {
       });
       encoder.encode(frame, { keyFrame: f % fps === 0 });
       frame.close();
-      bmp.close();
-
       if (f % fps === 0 || f === totalFrames - 1) {
         log('Rendered ' + (f + 1) + '/' + totalFrames + ' frames (' + Math.round(((f + 1) / totalFrames) * 100) + '%)');
         await new Promise(r => setTimeout(r, 0));
