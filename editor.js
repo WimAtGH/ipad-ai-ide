@@ -309,14 +309,16 @@ window.addEventListener('message', async (ev) => {
     if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
     window.__IS_EXPORTING__ = false;
 
-    parent.postMessage({ type: 'ide-export-4k-done', buffer: target.buffer }, '*', [target.buffer]);
+    parent.postMessage({ type: 'ide-export-4k-done', buffer: target.buffer, firstFrameUrl, lastFrameUrl }, '*', [target.buffer]);
   } catch (err) {
     window.__IS_EXPORTING__ = false;
     log(err.message || String(err), 'error');
-    parent.postMessage({ type: 'ide-export-4k-done', buffer: target.buffer, firstFrameUrl, lastFrameUrl }, '*', [target.buffer]);
+    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
   }
 });
 <\/script>`;
+
+
 
 const _origBuildPreviewHTML = buildPreviewHTML;
 buildPreviewHTML = function () {
