@@ -274,6 +274,12 @@ window.addEventListener('message', async (ev) => {
       framerate: fps
     });
 
+        const snapThumb = () => {
+      const tc = document.createElement('canvas');
+      tc.width = 320; tc.height = 180;
+      tc.getContext('2d').drawImage(canvas, 0, 0, 320, 180);
+      return tc.toDataURL('image/jpeg', 0.8);
+    };
     let firstFrameUrl = '', lastFrameUrl = '';
     for (let f = 0; f < totalFrames; f++) {
       const t = f / fps;
@@ -281,8 +287,8 @@ window.addEventListener('message', async (ev) => {
         await window.renderAt(t, duration, width, height);
       }
       await new Promise(r => requestAnimationFrame(r));
-      if (f === 0) firstFrameUrl = canvas.toDataURL('image/jpeg', 0.7);
-      if (f === totalFrames - 1) lastFrameUrl = canvas.toDataURL('image/jpeg', 0.7);
+      if (f === 0) firstFrameUrl = snapThumb();
+      if (f === totalFrames - 1) lastFrameUrl = snapThumb();
       const frame = new VideoFrame(canvas, {
       timestamp: Math.round(t * 1_000_000),
       duration: Math.round((1 / fps) * 1_000_000)
