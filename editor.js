@@ -230,6 +230,131 @@ window.addEventListener('message', (e) => {
   }
 });
 
+// --- 4K MP4 Exporter ---
+const EXPORT_BRIDGE_SCRIPT = `
+<script>
+window.addEventListener('message', async (ev) => {
+  if (!ev.data || ev.data.type !== 'ide-export-4k') return;
+  const { width, height, fps, duration } = ev.data;
+  const totalFrames = Math.round(fps * duration);
+  const log = (msg, lvl = 'log') => parent.postMessage({ type: 'ide-log', level: lvl, text: '[4K Export] ' + msg }, '*');
+
+  try {
+    if (!('VideoEncoder' in window)) throw new Error('WebCodecs VideoEncoder not supported on this iPadOS version.');
+    const canvas = document.querySelector('canvas');
+    if (!canvas) throw new Error('No <canvas> element found in preview.');
+
+    window.__IS_EXPORTING__ = true;
+    log('Loading mp4-muxer & initializing ' + width + 'x' + height + ' @ ' + fps + 'fps (' + totalFrames + ' frames)...');
+    const { Muxer, ArrayBufferTarget } = await import('https://esm.sh');
+
+    const origW = canvas.width, origH = canvas.height;
+    canvas.width = width;
+    canvas.height = height;
+    if (typeof window.onResize4K === 'function') window.onResize4K(width, height);
+
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target,
+      video: { codec: 'avc', width, height },
+      fastStart: 'in-memory'
+    });
+
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error: (e) => log(e.message, 'error')
+    });
+
+    encoder.configure({
+      codec: 'avc1.640033',
+      width,
+      height,
+      bitrate: 35_000_000,
+      framerate: fps
+    });
+
+    for (let f = 0; f < totalFrames; f++) {
+      const t = f / fps;
+      if (typeof window.renderAt === 'function') {
+        await window.renderAt(t, duration, width, height);
+      }
+      const frame = new VideoFrame(canvas, {
+        timestamp: Math.round(t * 1_000_000),
+        duration: Math.round((1 / fps) * 1_000_000)
+      });
+      encoder.encode(frame, { keyFrame: f % fps === 0 });
+      frame.close();
+
+      if (f % fps === 0 || f === totalFrames - 1) {
+        log('Rendered ' + (f + 1) + '/' + totalFrames + ' frames (' + Math.round(((f + 1) / totalFrames) * 100) + '%)');
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+
+    await encoder.flush();
+    muxer.finalize();
+
+    canvas.width = origW;
+    canvas.height = origH;
+    if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
+    window.__IS_EXPORTING__ = false;
+
+    parent.postMessage({ type: 'ide-export-4k-done', buffer: target.buffer }, '*', [target.buffer]);
+  } catch (err) {
+    window.__IS_EXPORTING__ = false;
+    log(err.message || String(err), 'error');
+    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
+  }
+});
+<\/script>`;
+
+const _origBuildPreviewHTML = buildPreviewHTML;
+buildPreviewHTML = function () {
+  return _origBuildPreviewHTML() + EXPORT_BRIDGE_SCRIPT;
+};
+
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  const btn = document.getElementById('btn-export-4k');
+  if (e.data.type === 'ide-export-4k-done') {
+    if (btn) { btn.disabled = false; btn.textContent = 'Export 4K'; }
+    const blob = new Blob([e.data.buffer], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stock-4k-${Date.now()}.mp4`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const box = document.getElementById('console-box');
+    box.innerHTML += '<div style="color:#14b8a6;">[4K Export] Done! Saved MP4 clip.</div>';
+    box.scrollTop = box.scrollHeight;
+  } else if (e.data.type === 'ide-export-4k-fail') {
+    if (btn) { btn.disabled = false; btn.textContent = 'Export 4K'; }
+  }
+});
+
+document.getElementById('btn-export-4k')?.addEventListener('click', () => {
+  const secStr = prompt('Clip duration in seconds (seamless loop):', '10');
+  if (!secStr) return;
+  const duration = Math.max(1, parseFloat(secStr) || 10);
+  const fpsStr = prompt('Frame rate (30 or 60):', '30');
+  if (!fpsStr) return;
+  const fps = parseInt(fpsStr, 10) === 60 ? 60 : 30;
+
+  const btn = document.getElementById('btn-export-4k');
+  btn.disabled = true;
+  btn.textContent = 'Rendering...';
+
+  const frame = document.getElementById('preview-frame');
+  frame.contentWindow.postMessage({
+    type: 'ide-export-4k',
+    width: 3840,
+    height: 2160,
+    fps,
+    duration
+  }, '*');
+});
+
 document.getElementById('btn-run').onclick = runPreview;
 document.getElementById('btn-reload-preview').onclick = runPreview;
 
