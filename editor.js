@@ -270,7 +270,7 @@ window.addEventListener('message', async (ev) => {
       codec: 'avc1.640033',
       width,
       height,
-      bitrate: 35_000_000,
+      bitrate: fps >= 60 ? 50_000_000 : 35_000_000,
       framerate: fps
     });
 
