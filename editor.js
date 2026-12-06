@@ -279,7 +279,9 @@ window.addEventListener('message', async (ev) => {
       if (typeof window.renderAt === 'function') {
         await window.renderAt(t, duration, width, height);
       }
+      await new Promise(r => requestAnimationFrame(r));
       const frame = new VideoFrame(canvas, {
+
         timestamp: Math.round(t * 1_000_000),
         duration: Math.round((1 / fps) * 1_000_000)
       });
