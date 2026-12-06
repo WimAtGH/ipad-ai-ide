@@ -318,12 +318,23 @@ window.addEventListener('message', async (ev) => {
 });
 <\/script>`;
 
-
+const WEBGL_PRESERVE_SHIM = `<script>
+(function(){
+  const origGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function(type, attrs) {
+    if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+      attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true });
+    }
+    return origGetContext.call(this, type, attrs);
+  };
+})();
+<\/script>`;
 
 const _origBuildPreviewHTML = buildPreviewHTML;
 buildPreviewHTML = function () {
-  return _origBuildPreviewHTML() + EXPORT_BRIDGE_SCRIPT;
+  return WEBGL_PRESERVE_SHIM + _origBuildPreviewHTML() + EXPORT_BRIDGE_SCRIPT;
 };
+
 
 window.addEventListener('message', (e) => {
   if (!e.data) return;
