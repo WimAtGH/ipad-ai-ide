@@ -634,22 +634,67 @@
         },
         body: JSON.stringify({
           model,
-          messages: outgoing
+          messages: outgoing,
+          stream: true
         })
       });
-      const data = await res.json();
+      if (!res.ok) {
+        const errTxt = await res.text();
+        let errMsg = 'HTTP ' + res.status;
+        try { errMsg = JSON.parse(errTxt).error?.message || errMsg; } catch {}
+        statusDiv.remove();
+        throw new Error(errMsg);
+      }
+
+      let rawContent = '', rawReasoning = '', usageTokens = 0;
+      const ctype = res.headers.get('content-type') || '';
+      if (ctype.includes('text/event-stream') && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === '[DONE]') continue;
+            try {
+              const j = JSON.parse(payload);
+              if (j.usage?.completion_tokens) usageTokens = j.usage.completion_tokens;
+              const delta = j.choices?.[0]?.delta || {};
+              if (delta.reasoning_content || delta.reasoning) {
+                rawReasoning += (delta.reasoning_content || delta.reasoning);
+                statusDiv.textContent = `Thinking... (${rawReasoning.length} chars)`;
+              }
+              if (delta.content) {
+                rawContent += delta.content;
+                statusDiv.textContent = `Writing... (${rawContent.length} chars)`;
+              }
+            } catch {}
+          }
+        }
+      } else {
+        const data = await res.json();
+        const msgObj = data.choices?.[0]?.message || {};
+        rawContent = msgObj.content || '';
+        rawReasoning = msgObj.reasoning || msgObj.reasoning_content || '';
+        usageTokens = data.usage?.completion_tokens || 0;
+      }
+
       const elapsedSec = (performance.now() - t0) / 1000;
       statusDiv.remove();
-      if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
 
-      const msgObj = data.choices?.[0]?.message || {};
-      const reply = (msgObj.content || msgObj.reasoning || '').trim() || '(Model returned empty response — try again or switch provider)';
-      const outTokens = data.usage?.completion_tokens || Math.ceil(reply.length / 4);
+      const reply = (rawContent || rawReasoning).trim() || '(Model returned empty response — try again or switch provider)';
+      const outTokens = usageTokens || Math.ceil((rawContent.length + rawReasoning.length) / 4);
       const tps = (outTokens / Math.max(elapsedSec, 0.05)).toFixed(1);
 
       messages.push({ role: 'assistant', content: reply });
       const msgDiv = appendMessage('assistant', reply);
-
       const meta = document.createElement('div');
       meta.style.cssText = 'margin-top:6px;font-size:11px;color:var(--muted);text-align:right;';
       meta.textContent = `${outTokens} tokens • ${elapsedSec.toFixed(2)}s • ${tps} tok/s`;
