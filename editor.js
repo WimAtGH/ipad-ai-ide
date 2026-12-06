@@ -346,7 +346,17 @@ window.addEventListener('message', (e) => {
           <button id="btn-close-mp4">Close</button>
         </div>
       </div>
-      <video id="mp4-review-video" src="${url}" loop autoplay muted playsinline controls style="width:100%;max-width:960px;max-height:75dvh;background:#000;border:1px solid #27272a;border-radius:8px;"></video>
+      <video id="mp4-review-video" src="${url}" loop autoplay muted playsinline controls style="width:100%;max-width:960px;max-height:55dvh;background:#000;border:1px solid #27272a;border-radius:8px;"></video>
+      <div style="display:flex;gap:10px;width:100%;max-width:960px;">
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:11px;color:#a1a1aa;margin-bottom:4px;">Frame 0 (Start)</div>
+          <img src="${e.data.firstFrameUrl || ''}" style="width:100%;border-radius:6px;border:1px solid #27272a;" />
+        </div>
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:11px;color:#a1a1aa;margin-bottom:4px;">Final Frame (Seam → Frame 0)</div>
+          <img src="${e.data.lastFrameUrl || ''}" style="width:100%;border-radius:6px;border:1px solid #27272a;" />
+        </div>
+      </div>
     `;
     document.body.appendChild(overlay);
 
