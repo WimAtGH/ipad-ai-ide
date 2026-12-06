@@ -246,7 +246,8 @@ window.addEventListener('message', async (ev) => {
 
     window.__IS_EXPORTING__ = true;
     log('Loading mp4-muxer & initializing ' + width + 'x' + height + ' @ ' + fps + 'fps (' + totalFrames + ' frames)...');
-    const { Muxer, ArrayBufferTarget } = await import('https://esm.sh');
+    const muxerUrl = 'https://' + 'esm.sh' + '/mp4-muxer@5.1.3';
+    const { Muxer, ArrayBufferTarget } = await import(muxerUrl);
 
     const origW = canvas.width, origH = canvas.height;
     canvas.width = width;
