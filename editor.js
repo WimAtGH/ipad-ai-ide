@@ -246,6 +246,10 @@ window.addEventListener('message', async (ev) => {
     if (typeof window.renderAt !== 'function') throw new Error('window.renderAt() is not exposed on window (if using <script type="module">, add window.renderAt = renderAt).');
 
     window.__IS_EXPORTING__ = true;
+    if (!window.__IDE_RESIZE_GUARD__) {
+      window.__IDE_RESIZE_GUARD__ = true;
+      window.addEventListener('resize', (e) => { if (window.__IS_EXPORTING__) e.stopImmediatePropagation(); }, true);
+    }
     log('Loading mp4-muxer & initializing ' + width + 'x' + height + ' @ ' + fps + 'fps (' + totalFrames + ' frames)...');
     const muxerUrl = 'https://' + 'esm.sh' + '/mp4-muxer@5.1.3';
     const { Muxer, ArrayBufferTarget } = await import(muxerUrl);
