@@ -309,7 +309,7 @@ window.addEventListener('message', async (ev) => {
   } catch (err) {
     window.__IS_EXPORTING__ = false;
     log(err.message || String(err), 'error');
-    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
+    parent.postMessage({ type: 'ide-export-4k-done', buffer: target.buffer, firstFrameUrl, lastFrameUrl }, '*', [target.buffer]);
   }
 });
 <\/script>`;
