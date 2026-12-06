@@ -243,6 +243,7 @@ window.addEventListener('message', async (ev) => {
     if (!('VideoEncoder' in window)) throw new Error('WebCodecs VideoEncoder not supported on this iPadOS version.');
     const canvas = document.querySelector('canvas');
     if (!canvas) throw new Error('No <canvas> element found in preview.');
+    if (typeof window.renderAt !== 'function') throw new Error('window.renderAt() is not exposed on window (if using <script type="module">, add window.renderAt = renderAt).');
 
     window.__IS_EXPORTING__ = true;
     log('Loading mp4-muxer & initializing ' + width + 'x' + height + ' @ ' + fps + 'fps (' + totalFrames + ' frames)...');
