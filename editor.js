@@ -323,6 +323,10 @@ window.addEventListener('message', async (ev) => {
 
     const finalBuf = target.buffer;
     parent.postMessage({ type: 'ide-export-4k-done', buffer: finalBuf, firstFrameUrl, lastFrameUrl }, '*', [finalBuf]);
+  } catch (err) {
+    window.__IS_EXPORTING__ = false;
+    log(err.message || String(err), 'error');
+    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
   }
 });
 <\/script>`;
