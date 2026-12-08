@@ -524,7 +524,6 @@
           if (targetFile || isFullDoc) {
             setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
           }
-          }
         }
       });
     }
