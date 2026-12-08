@@ -478,10 +478,6 @@
           applyBtn.onclick = () => {
             const f = window.IDE.getActiveFile();
             const existing = targetFile && window.IDE.readFile ? window.IDE.readFile(targetFile) : (f ? f.content : '');
-            if (existing && existing.split('\n').length > 15 && lineCount < existing.split('\n').length * 0.5) {
-              const name = targetFile || (f && f.name) || 'active file';
-              if (!confirm(`Replace ${name} (${existing.split('\n').length} lines) with ${lineCount}-line ${lang} snippet?`)) return;
-            }
             backupTarget = targetFile || (f && f.name);
             backupCode = existing;
             if (targetFile && window.IDE.writeFile) {
@@ -524,11 +520,10 @@
           wrap.append(bar, pre);
           div.appendChild(wrap);
 
-          if (targetFile) {
-            const exists = window.IDE && window.IDE.readFile && window.IDE.readFile(targetFile) !== null;
-            if (!exists) {
-              setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
-            }
+          const isFullDoc = /^\s*(<!doctype|<html)/i.test(code);
+          if (targetFile || isFullDoc) {
+            setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
+          }
           }
         }
       });
