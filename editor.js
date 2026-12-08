@@ -325,8 +325,12 @@ window.addEventListener('message', async (ev) => {
     if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
     window.__IS_EXPORTING__ = false;
 
-    const finalBuf = target.buffer;
+    const totalSize = chunks.reduce((max, c) => Math.max(max, c.position + c.data.byteLength), 0);
+    const out = new Uint8Array(totalSize);
+    for (const c of chunks) out.set(c.data, c.position);
+    const finalBuf = out.buffer;
     parent.postMessage({ type: 'ide-export-4k-done', buffer: finalBuf, firstFrameUrl, lastFrameUrl }, '*', [finalBuf]);
+
   } catch (err) {
     window.__IS_EXPORTING__ = false;
     log(err.message || String(err), 'error');
