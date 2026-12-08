@@ -263,7 +263,7 @@ window.addEventListener('message', async (ev) => {
     const muxer = new Muxer({
       target,
       video: { codec: 'avc', width, height },
-      fastStart: 'in-memory'
+      fastStart: false
     });
 
     const encoder = new VideoEncoder({
@@ -279,14 +279,20 @@ window.addEventListener('message', async (ev) => {
       framerate: fps
     });
 
-        const snapThumb = () => {
+    const snapThumb = () => {
       const tc = document.createElement('canvas');
       tc.width = 320; tc.height = 180;
       tc.getContext('2d').drawImage(canvas, 0, 0, 320, 180);
-      return tc.toDataURL('image/jpeg', 0.8);
+      const url = tc.toDataURL('image/jpeg', 0.8);
+      tc.width = 0; tc.height = 0;
+      return url;
     };
+
     let firstFrameUrl = '', lastFrameUrl = '';
     for (let f = 0; f < totalFrames; f++) {
+      while (encoder.encodeQueueSize > 3) {
+        await new Promise(r => setTimeout(r, 10));
+      }
       const t = f / fps;
       if (typeof window.renderAt === 'function') {
         await window.renderAt(t, duration, width, height);
@@ -295,8 +301,8 @@ window.addEventListener('message', async (ev) => {
       if (f === 0) firstFrameUrl = snapThumb();
       if (f === totalFrames - 1) lastFrameUrl = snapThumb();
       const frame = new VideoFrame(canvas, {
-      timestamp: Math.round(t * 1_000_000),
-      duration: Math.round((1 / fps) * 1_000_000)
+        timestamp: Math.round(t * 1_000_000),
+        duration: Math.round((1 / fps) * 1_000_000)
       });
       encoder.encode(frame, { keyFrame: f % fps === 0 });
       frame.close();
@@ -307,6 +313,7 @@ window.addEventListener('message', async (ev) => {
     }
 
     await encoder.flush();
+    encoder.close();
     muxer.finalize();
 
     canvas.width = origW;
@@ -314,11 +321,8 @@ window.addEventListener('message', async (ev) => {
     if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
     window.__IS_EXPORTING__ = false;
 
-    parent.postMessage({ type: 'ide-export-4k-done', buffer: target.buffer, firstFrameUrl, lastFrameUrl }, '*', [target.buffer]);
-  } catch (err) {
-    window.__IS_EXPORTING__ = false;
-    log(err.message || String(err), 'error');
-    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
+    const finalBuf = target.buffer;
+    parent.postMessage({ type: 'ide-export-4k-done', buffer: finalBuf, firstFrameUrl, lastFrameUrl }, '*', [finalBuf]);
   }
 });
 <\/script>`;
