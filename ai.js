@@ -1,7 +1,8 @@
 (function () {
   const AI_KEY = 'ipad_ai_ide_cfg_v1';
+  const DEFAULT_ENHANCE_SYS = 'Rewrite the user\'s rough request into a clear, specific prompt for an AI code assistant. Preserve intent strictly. Output ONLY the improved prompt text with no quotes or commentary.';
   const cfg = Object.assign(
-    { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', localUrl: 'http://127.0.0.1:8080', localModel: 'local', includeFile: true },
+    { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', localUrl: 'http://127.0.0.1:8080', localModel: 'local', includeFile: true, enhanceSys: '' },
     JSON.parse(localStorage.getItem(AI_KEY) || '{}')
   );
   const saveCfg = () => localStorage.setItem(AI_KEY, JSON.stringify(cfg));
