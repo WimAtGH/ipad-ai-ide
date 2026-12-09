@@ -323,9 +323,7 @@ window.addEventListener('message', async (ev) => {
     canvas.height = 1;
 
     muxer.finalize();
-    chunks.sort((a, b) => a.position - b.position);
-    const blob = new Blob(chunks.map(c => c.data), { type: 'video/mp4' });
-    chunks.length = 0;
+    const blob = new Blob([target.buffer], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
 
     canvas.width = origW;
@@ -336,7 +334,6 @@ window.addEventListener('message', async (ev) => {
 
     log('Done! Ready (' + mb + ' MB).');
     parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
-
     const old = document.getElementById('mp4-review-modal');
     if (old) old.remove();
     const overlay = document.createElement('div');
