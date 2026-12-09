@@ -358,7 +358,6 @@ window.addEventListener('message', async (ev) => {
           '<img src="' + lastFrameUrl + '" style="width:100%;border-radius:6px;border:1px solid #27272a;" />' +
         '</div>' +
       '</div>';
-    `;
     document.body.appendChild(overlay);
     document.getElementById('btn-close-mp4').onclick = () => {
       URL.revokeObjectURL(url);
