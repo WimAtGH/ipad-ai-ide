@@ -325,11 +325,10 @@ window.addEventListener('message', async (ev) => {
     if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
     window.__IS_EXPORTING__ = false;
 
-    const totalSize = chunks.reduce((max, c) => Math.max(max, c.position + c.data.byteLength), 0);
-    const out = new Uint8Array(totalSize);
-    for (const c of chunks) out.set(c.data, c.position);
-    const finalBuf = out.buffer;
-    parent.postMessage({ type: 'ide-export-4k-done', buffer: finalBuf, firstFrameUrl, lastFrameUrl }, '*', [finalBuf]);
+    chunks.sort((a, b) => a.position - b.position);
+    const blob = new Blob(chunks.map(c => c.data), { type: 'video/mp4' });
+    chunks.length = 0;
+    parent.postMessage({ type: 'ide-export-4k-done', blob, firstFrameUrl, lastFrameUrl }, '*');
 
   } catch (err) {
     window.__IS_EXPORTING__ = false;
