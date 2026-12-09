@@ -326,7 +326,7 @@ window.addEventListener('message', async (ev) => {
     window.__IS_EXPORTING__ = false;
 
     chunks.sort((a, b) => a.position - b.position);
-    const blob = new Blob(chunks.map(c => c.data), { type: 'video/mp4' });
+    const blob = e.data.blob || new Blob([e.data.buffer], { type: 'video/mp4' });
     chunks.length = 0;
     parent.postMessage({ type: 'ide-export-4k-done', blob, firstFrameUrl, lastFrameUrl }, '*');
 
