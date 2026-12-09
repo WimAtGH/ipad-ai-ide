@@ -323,17 +323,19 @@ window.addEventListener('message', async (ev) => {
 
     await encoder.flush();
     encoder.close();
-
-    canvas.width = origW;
-    canvas.height = origH;
-    if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
-    window.__IS_EXPORTING__ = false;
+    canvas.width = 1;
+    canvas.height = 1;
 
     muxer.finalize();
     chunks.sort((a, b) => a.position - b.position);
     const blob = new Blob(chunks.map(c => c.data), { type: 'video/mp4' });
     chunks.length = 0;
     const url = URL.createObjectURL(blob);
+
+    canvas.width = origW;
+    canvas.height = origH;
+    if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
+    window.__IS_EXPORTING__ = false;
     const mb = (blob.size / (1024 * 1024)).toFixed(1);
 
     log('Done! Ready (' + mb + ' MB).');
