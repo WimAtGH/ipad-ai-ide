@@ -318,17 +318,52 @@ window.addEventListener('message', async (ev) => {
 
     await encoder.flush();
     encoder.close();
-    muxer.finalize();
 
     canvas.width = origW;
     canvas.height = origH;
     if (typeof window.onResize4K === 'function') window.onResize4K(origW, origH);
     window.__IS_EXPORTING__ = false;
 
+    muxer.finalize();
     chunks.sort((a, b) => a.position - b.position);
     const blob = new Blob(chunks.map(c => c.data), { type: 'video/mp4' });
     chunks.length = 0;
-    parent.postMessage({ type: 'ide-export-4k-done', blob, firstFrameUrl, lastFrameUrl }, '*');
+    const url = URL.createObjectURL(blob);
+    const mb = (blob.size / (1024 * 1024)).toFixed(1);
+
+    log('Done! Ready (' + mb + ' MB).');
+    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
+
+    const old = document.getElementById('mp4-review-modal');
+    if (old) old.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'mp4-review-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(12,12,15,0.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;font-family:system-ui,sans-serif;color:#e4e4e7;';
+    overlay.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:960px;">
+        <span style="color:#14b8a6;font-weight:600;font-size:14px;">4K Loop Check (${mb} MB · MP4)</span>
+        <div style="display:flex;gap:8px;">
+          <a href="${url}" download="stock-loop-4k.mp4" style="background:#14b8a6;color:#09090b;text-decoration:none;padding:6px 12px;border-radius:6px;font-weight:600;font-size:13px;">Save MP4</a>
+          <button id="btn-close-mp4" style="background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;padding:6px 12px;border-radius:6px;font-size:13px;">Close</button>
+        </div>
+      </div>
+      <video src="${url}" loop autoplay muted playsinline controls style="width:100%;max-width:960px;max-height:55vh;background:#000;border:1px solid #27272a;border-radius:8px;"></video>
+      <div style="display:flex;gap:10px;width:100%;max-width:960px;">
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:11px;color:#a1a1aa;margin-bottom:4px;">Frame 0 (Start)</div>
+          <img src="${firstFrameUrl}" style="width:100%;border-radius:6px;border:1px solid #27272a;" />
+        </div>
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:11px;color:#a1a1aa;margin-bottom:4px;">Final Frame (Seam → Frame 0)</div>
+          <img src="${lastFrameUrl}" style="width:100%;border-radius:6px;border:1px solid #27272a;" />
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    document.getElementById('btn-close-mp4').onclick = () => {
+      URL.revokeObjectURL(url);
+      overlay.remove();
+    };
 
   } catch (err) {
     window.__IS_EXPORTING__ = false;
