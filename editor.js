@@ -298,6 +298,10 @@ window.addEventListener('message', async (ev) => {
         await new Promise(r => setTimeout(r, 10));
       }
       const t = f / fps;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
       if (typeof window.renderAt === 'function') {
         await window.renderAt(t, duration, width, height);
       }
