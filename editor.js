@@ -261,7 +261,7 @@ window.addEventListener('message', async (ev) => {
 
     const chunks = [];
     const target = new StreamTarget({
-      onData: (data, position) => chunks.push({ data: new Uint8Array(data), position })
+      onData: (data, position) => chunks.push({ data: data.slice(), position })
     });
     const muxer = new Muxer({
       target,
@@ -339,6 +339,7 @@ window.addEventListener('message', async (ev) => {
 
     log('Done! Ready (' + mb + ' MB).');
     parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
+
     const old = document.getElementById('mp4-review-modal');
     if (old) old.remove();
     const overlay = document.createElement('div');
