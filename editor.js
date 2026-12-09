@@ -326,7 +326,9 @@ window.addEventListener('message', async (ev) => {
     canvas.height = 1;
 
     muxer.finalize();
-    const blob = new Blob([target.buffer], { type: 'video/mp4' });
+    chunks.sort((a, b) => a.position - b.position);
+    const blob = new Blob(chunks.map(c => c.data), { type: 'video/mp4' });
+    chunks.length = 0;
     const url = URL.createObjectURL(blob);
 
     canvas.width = origW;
