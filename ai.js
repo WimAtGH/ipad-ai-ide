@@ -123,6 +123,9 @@
   lModEl.value = cfg.localModel || 'local';
   mEl.value = cfg.orModel;
   ctxEl.checked = cfg.includeFile;
+  const enhSysEl = document.getElementById('enh-sys');
+  enhSysEl.value = cfg.enhanceSys || '';
+  enhSysEl.oninput = () => { cfg.enhanceSys = enhSysEl.value; saveCfg(); };
 
   function syncOrModelUI() {
     const val = cfg.orModel || 'openrouter/free';
