@@ -768,7 +768,7 @@
           messages: [
             {
               role: 'system',
-              content: 'Rewrite the user\'s rough coding request into a clear, specific, concise prompt for an AI code editor assistant. Preserve the user\'s exact intent strictly—never add unrequested features or styling changes. Reference exact filenames from the provided IDE context when relevant, and ask for targeted <<<SEARCH / === / >>> patches rather than full file rewrites. Output ONLY the improved prompt text with no quotes or commentary.'
+              content: (cfg.enhanceSys || '').trim() || DEFAULT_ENHANCE_SYS
             },
             { role: 'user', content: `${ctx}\n\nRough prompt: ${raw}` }
           ]
