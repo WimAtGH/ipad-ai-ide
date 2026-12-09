@@ -311,8 +311,9 @@ window.addEventListener('message', async (ev) => {
       encoder.encode(frame, { keyFrame: f % fps === 0 });
       frame.close();
       if (f % fps === 0 || f === totalFrames - 1) {
+        await encoder.flush();
         log('Rendered ' + (f + 1) + '/' + totalFrames + ' frames (' + Math.round(((f + 1) / totalFrames) * 100) + '%)');
-        await new Promise(r => setTimeout(r, 0));
+        await new Promise(r => setTimeout(r, 20));
       }
     }
 
