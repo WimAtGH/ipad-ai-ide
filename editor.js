@@ -252,18 +252,21 @@ window.addEventListener('message', async (ev) => {
     }
     log('Loading mp4-muxer & initializing ' + width + 'x' + height + ' @ ' + fps + 'fps (' + totalFrames + ' frames)...');
     const muxerUrl = 'https://' + 'esm.sh' + '/mp4-muxer@5.1.3';
-    const { Muxer, ArrayBufferTarget } = await import(muxerUrl);
+    const { Muxer, StreamTarget } = await import(muxerUrl);
 
     const origW = canvas.width, origH = canvas.height;
     canvas.width = width;
     canvas.height = height;
     if (typeof window.onResize4K === 'function') window.onResize4K(width, height);
 
-    const target = new ArrayBufferTarget();
+    const chunks = [];
+    const target = new StreamTarget({
+      onData: (data, position) => chunks.push({ data: new Uint8Array(data), position })
+    });
     const muxer = new Muxer({
       target,
       video: { codec: 'avc', width, height },
-      fastStart: 'in-memory'
+      fastStart: false
     });
 
     const encoder = new VideoEncoder({
