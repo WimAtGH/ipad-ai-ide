@@ -87,10 +87,12 @@
           <option value="toshllm">ToshLLM / llama.cpp (127.0.0.1:8080)</option>
           <option value="nv-relay">Cloudflare Worker (Nemotron)</option>
         </select>
-        <span style="margin-top:4px;">Local Server URL</span>
-        <textarea id="url-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="http://127.0.0.1:8080"></textarea>
         <span style="margin-top:4px;">Model Name (optional)</span>
         <textarea id="model-l" class="ai-line ai-plain" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="local"></textarea>
+      </div>
+      <div class="ai-row">
+        <span>Private Enhance Prompt (saved locally only)</span>
+        <textarea id="enh-sys" class="ai-select" rows="3" spellcheck="false" placeholder="Leave blank for generic default, or paste your custom art-direction prompt..."></textarea>
       </div>
     </div>
     <div id="ai-msgs"></div>
