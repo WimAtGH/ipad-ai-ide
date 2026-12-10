@@ -751,9 +751,9 @@
     const model = isGroq
       ? 'openai/gpt-oss-120b'
       : (isLocal ? (cfg.localModel || 'local') : (cfg.orModel || 'openrouter/free').trim());
-    const f = window.IDE?.getActiveFile?.();
-    const tabs = window.IDE?.listFiles ? window.IDE.listFiles().map(x => x.name).join(', ') : '';
-    const ctx = (f ? `Active file: ${f.name}. ` : '') + (tabs ? `Open tabs: ${tabs}.` : '');
+    const f = (cfg.includeFile && window.IDE?.getActiveFile) ? window.IDE.getActiveFile() : null;
+    const hasCode = f && f.content && f.content.trim().length > 20;
+    const ctx = hasCode ? `Editing existing active file: ${f.name}.` : `Creating a brand-new standalone animation file: ${(window.IDE?.getActiveFile?.()?.name || 'stock.html')}.`;
 
     enhBtn.disabled = true;
     enhBtn.textContent = 'Enhancing...';
