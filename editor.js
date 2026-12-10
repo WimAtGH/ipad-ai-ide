@@ -199,12 +199,11 @@ function syncPreviewLayout() {
 
   modal.classList.toggle('split', activeSplit);
   resizer.classList.toggle('visible', activeSplit);
-
   editorWrap.style.display = (activeFull || (activeSplit && aiOpen)) ? 'none' : '';
-  aiDrawer.style.flex = (activeSplit && aiOpen) ? '1' : '';
-  aiDrawer.style.width = (activeSplit && aiOpen) ? 'auto' : '';
-
-  modal.style.width = activeFull ? '100%' : (activeSplit ? modal.style.width : '');
+  aiDrawer.style.flex = (activeSplit && aiOpen) ? '1 1 50%' : '';
+  aiDrawer.style.width = (activeSplit && aiOpen) ? '50%' : '';
+  aiDrawer.style.minWidth = (activeSplit && aiOpen) ? '320px' : '';
+  modal.style.width = activeFull ? '100%' : (activeSplit ? (modal.style.width || '50%') : '');
   modal.style.maxWidth = activeFull ? '100%' : '';
   splitBtn.textContent = isSplitPreview ? 'Full' : 'Split';
   setTimeout(() => editor.refresh(), 50);
