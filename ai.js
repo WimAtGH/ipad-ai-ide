@@ -776,10 +776,11 @@
           ]
         })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
-      const improved = (data.choices?.[0]?.message?.content || '').trim();
-      if (improved) {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || ('HTTP ' + res.status));
+        const msgObj = data.choices?.[0]?.message || {};
+        const improved = (msgObj.content || msgObj.reasoning || msgObj.reasoning_content || '').trim();
+        if (!improved) throw new Error('Model returned empty text (try switching model or increasing tokens)');
         promptEl.value = improved;
         promptEl.style.height = 'auto';
         promptEl.style.height = Math.min(promptEl.scrollHeight, 140) + 'px';
