@@ -637,6 +637,7 @@
         body: JSON.stringify({
           model,
           messages: outgoing,
+          max_tokens: 16384,
           stream: true
         })
       });
