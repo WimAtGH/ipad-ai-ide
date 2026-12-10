@@ -448,7 +448,11 @@
           return;
           }
 
-          const targetFile = lang.includes(':') ? lang.split(':').slice(1).join(':').trim() : null;
+          const firstLineFile = !lang.includes(':') && code.match(/^<!--\s*file:\s*([^\s>]+)\s*-->\r?\n/i);
+          const targetFile = lang.includes(':')
+            ? lang.split(':').slice(1).join(':').trim()
+            : (firstLineFile ? firstLineFile[1].trim() : null);
+          if (firstLineFile) code = code.slice(firstLineFile[0].length);
           const lineCount = code.split('\n').length;
           const wrap = document.createElement('div');
           wrap.className = 'code-wrap';
