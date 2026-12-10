@@ -146,6 +146,12 @@ function buildPreviewHTML() {
   let html = active.name.endsWith('.html')
     ? active.content
     : `<!DOCTYPE html><html><head><style>${css}</style></head><body><script>${active.content}<\/script></body></html>`;
+      html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)><\/script>/gi, (m, a, src, b) => {
+      const name = src.split('/').pop().split('?')[0];
+      const tab = state.files.find(f => f.name === name && f.content.trim().length > 20);
+      if (tab) return `<script>\n${tab.content}\n<\/script>`;
+      return /crossorigin/i.test(a + b) ? m : `<script${a} src="${src}" crossorigin="anonymous"${b}><\/script>`;
+    });
 
   const hook = `<script>
     ['log','warn','error'].forEach(m => {
