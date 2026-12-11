@@ -244,7 +244,7 @@
             bar.appendChild(btns);
             wrap.appendChild(bar);
             div.appendChild(wrap);
-            if (idx === 1) setTimeout(() => { if (window.IDE && window.IDE.renameFile) applyBtn.click(); }, 0);
+            setTimeout(() => { if (window.IDE && window.IDE.renameFile) applyBtn.click(); }, 0);
             return;
           }
 
@@ -436,7 +436,7 @@
             wrap.append(bar, pre);
             div.appendChild(wrap);
 
-            if (idx === 1) setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
+            setTimeout(() => { if (window.IDE) applyBtn.click(); }, 0);
             return;
           }
 
