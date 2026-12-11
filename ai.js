@@ -616,9 +616,12 @@
     if (cfg.includeFile && window.IDE) {
       const f = window.IDE.getActiveFile();
       if (f) {
+        const content = f.content.length > 25000
+          ? f.content.slice(0, 25000) + '\n/* ... truncated (file too large) ... */'
+          : f.content;
         outgoing[outgoing.length - 1] = {
           role: 'user',
-          content: text + '\n\nActive file (' + f.name + '):\n```\n' + f.content + '\n```'
+          content: text + '\n\nActive file (' + f.name + '):\n```\n' + content + '\n```'
         };
       }
     }
