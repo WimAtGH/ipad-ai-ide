@@ -71,7 +71,6 @@
         <select id="model-o-preset" class="ai-select">
           <option value="openrouter/free">openrouter/free (Auto Free)</option>
           <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nvidia/nemotron-3-ultra-550b:free</option>
-          <option value="google/gemini-2.5-pro">google/gemini-2.5-pro (Deep Reasoning)</option>
           <option value="anthropic/claude-sonnet-4">anthropic/claude-sonnet-4 (Top Coding)</option>
           <option value="deepseek/deepseek-chat">deepseek/deepseek-chat (Value Coding)</option>
           <option value="qwen/qwen-2.5-coder-32b-instruct">qwen/qwen-2.5-coder-32b-instruct</option>
