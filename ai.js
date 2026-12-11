@@ -1,6 +1,6 @@
 (function () {
   const AI_KEY = 'ipad_ai_ide_cfg_v1';
-  const DEFAULT_ENHANCE_SYS = 'Rewrite the user\'s rough request into a clear, specific prompt for an AI code assistant. Preserve intent strictly. Output ONLY the improved prompt text with no quotes or commentary.';
+  const DEFAULT_ENHANCE_SYS = 'Turn the user request into a rich, visually stunning creative brief for a 3D Three.js or HTML5 Canvas animation (describe lighting, materials, depth, atmosphere, and motion). Output ONLY the prompt. End with: "Provide a complete single-file HTML using Three.js r128 with smooth seamless-looping motion via window.renderAt(t, duration, width, height)."';
   const cfg = Object.assign(
     { provider: 'groq', groqCred: '', orCred: '', orModel: 'openrouter/free', localUrl: 'http://127.0.0.1:8080', localModel: 'local', includeFile: true, enhanceSys: '' },
     JSON.parse(localStorage.getItem(AI_KEY) || '{}')
