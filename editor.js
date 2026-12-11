@@ -343,12 +343,9 @@ window.addEventListener('message', async (ev) => {
     const mb = (blob.size / (1024 * 1024)).toFixed(1);
 
     log('Done! Ready (' + mb + ' MB).');
-    parent.postMessage({ type: 'ide-export-4k-fail' }, '*');
 
-    const old = document.getElementById('mp4-review-modal');
-    if (old) old.remove();
     parent.postMessage({
-      type: 'ide-mp4-ready',
+      type: 'ide-export-4k-done',
       blob: blob,
       mb: mb,
       firstFrameUrl: firstFrameUrl,
