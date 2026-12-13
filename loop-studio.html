@@ -2119,7 +2119,17 @@ ${EX}
 ${F}`;
 const COMPACT='\nMax 25 lines. Copy the style of the example. Use only the listed helpers. One idea per request.';
 const ENH='Rewrite the idea into a concise layered brief for a seamless looping 2D shader stock-footage animation: background layer, 2-3 mid layers with shapes and integer-speed motion, one foreground accent, calm centre for text, colour mood. Max 80 words. Output ONLY the brief.';
-const PRE={'Lokaal llama.cpp :8080':'http://localhost:8080/v1','LM Studio :1234':'http://localhost:1234/v1','Ollama :11434':'http://localhost:11434/v1','OpenRouter':'https://openrouter.ai/api/v1','Groq':'https://api.groq.com/openai/v1'};
+const PRE = {
+  'Cloudflare Worker (Nemotron)': {
+    url: localStorage.getItem('nv_relay_url') || 'https://nv-relay.YOUR_SUBDOMAIN.workers.dev/v1',
+    model: 'nvidia/nemotron-3-ultra-550b-a55b'
+  },
+  'Lokaal llama.cpp :8080': { url: 'http://localhost:8080/v1', model: 'local' },
+  'LM Studio :1234': { url: 'http://localhost:1234/v1', model: 'local' },
+  'Ollama :11434': { url: 'http://localhost:11434/v1', model: 'local' },
+  'OpenRouter': { url: 'https://' + 'openrouter.ai/api/v1', model: 'openrouter/free' },
+  'Groq': { url: 'https://' + 'https://groq.com', model: 'openai/gpt-oss-120b' }
+};
 
 class R{
  constructor(cv){this.cv=cv;this.gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});if(!this.gl)throw new Error('WebGL2 is niet beschikbaar in deze browser');this.tex=this.gl.createTexture();}
