@@ -2255,11 +2255,20 @@ $('bVar').onclick=()=>{const box=$('vars');box.innerHTML='';const c=document.cre
  cfg.seed=keep.seed;cfg.palette=keep.palette;r.dispose();};
 
 /* ---------- AI ---------- */
-let ctl=null;\$('bStop').onclick=()=>ctl&&ctl.abort();
-const bubble=(t,c)=>{const d=document.createElement('div');d.className='m '+(c||'');d.textContent=t;('chat').appendChild(d);('chat').scrollTop=1e9;return d;};
+let ctl=null;
+document.getElementById('bStop').onclick=()=>ctl&&ctl.abort();
+const bubble=(t,c)=>{
+ const d=document.createElement('div');
+ d.className='m '+(c||'');
+ d.textContent=t;
+ const ch=document.getElementById('chat');
+ ch.appendChild(d);
+ ch.scrollTop=1e9;
+ return d;
+};
 async function llm(ms,onTok){
  let base=ai.url.trim().replace(/\/+\$/,'');
- if(!/\/v1\$/.test(base))base+='/v1';
+ if(!new RegExp('/v1\$').test(base))base+='/v1';
  const cred=(ai.key||'local').replace(/[^a-zA-Z0-9._-]/g,'')||'local';
  const r=await fetch(base+'/chat/completions',{
   method:'POST',
@@ -2286,17 +2295,21 @@ async function llm(ms,onTok){
   return out;
  }
 }
-function extract(t){t=t.replace(/<think>[\s\(\S\)]*?<\/think>/g,'');
- const m=/```(?:glsl|c|cpp)?\s*\n([\s\S]*?)```/.exec(t)||/```(?:glsl)?\s*\n([\s\S]*)$/.exec(t);const c=(m?m[1]:t).split('\n').filter(l=>!/^\s*(#version|precision|uniform|out\s+vec4)/.test(l)).join('\n');
- return /vec3\s+scene\s*\(/.test(c)?c.trim():'';}
+function extract(t){
+ t=t.replace(/<think>[\s\(\S\)]*?<\/think>/g,'');
+ const m=/```(?:glsl|c|cpp)?\s*\n([\s\S]*?)```/.exec(t)||new RegExp('```(?:glsl)?\\s*\\n([\\s\\S]*)$').exec(t);
+ const c=(m?m[1]:t).split('\n').filter(l=>!/^\s*(#version|precision|uniform|out\s+vec4)/.test(l)).join('\n');
+ return /vec3\s+scene\s*\(/.test(c)?c.trim():'';
+}
 async function generate(req,edit){
  if(!req.trim())return;bubble(req,'u');
- const ms=[{role:'system',content:SYS+(ai.compact?COMPACT:'')},{role:'user',content:(edit?'CURRENT SCENE:\n'+F+'glsl\n'+$('src').value+'\n'+F+'\n':'')+'REQUEST: '+req}];
+ const srcEl=document.getElementById('src');
+ const ms=[{role:'system',content:SYS+(ai.compact?COMPACT:'')},{role:'user',content:(edit?'CURRENT SCENE:\n'+F+'glsl\n'+srcEl.value+'\n'+F+'\n':'')+'REQUEST: '+req}];
  ctl=new AbortController();
  try{for(let i=0;i<3;i++){
   const el=bubble('…');const out=await llm(ms,t=>{el.textContent=t.length>500?'…'+t.slice(-500):t;});
   const code=extract(out);if(!code){el.textContent='Geen GLSL-code gevonden in het antwoord.';return;}
-  $('src').value=code;let e=apply();el.textContent='Scene ontvangen ('+code.split('\n').length+' regels). ';
+  srcEl.value=code;let e=apply();el.textContent='Scene ontvangen ('+code.split('\n').length+' regels). ';
   if(!e){const r=loopCheck();log(r.msg,r.ok?'o':'e');if(!r.ok)e='LOOP CHECK FAILED: '+r.msg+'. Use only integer multiples of P*L; anything appearing must fade out at the wrap.';}
   if(!e){el.textContent+='✓ OK';save();return;}
   el.textContent+='✗ '+e;
@@ -2304,11 +2317,16 @@ async function generate(req,edit){
  }bubble('Na 3 pogingen nog niet foutvrij. Pas de code rechts aan of probeer opnieuw.','e');}
  catch(e){bubble(e.name==='AbortError'?'Gestopt.':'Fout: '+e.message+' (draait je model/server en staat CORS aan?)','e');}
 }
-$('bGen').onclick=()=>generate($('prompt').value,false);
-$('bEdit').onclick=()=>generate($('prompt').value,true);
-$('bEnh').onclick=async()=>{const p=$('prompt').value.trim();if(!p)return;ctl=new AbortController();
- try{const o=await llm([{role:'system',content:ENH},{role:'user',content:p}],t=>{$('prompt').value=t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();});$('prompt').value=o.replace(/<think>[\s\S]*?<\/think>/g,'').trim();}
- catch(e){bubble('Enhance mislukt: '+e.message,'e');}};
+document.getElementById('bGen').onclick=()=>generate(document.getElementById('prompt').value,false);
+document.getElementById('bEdit').onclick=()=>generate(document.getElementById('prompt').value,true);
+document.getElementById('bEnh').onclick=async()=>{
+ const pEl=document.getElementById('prompt');
+ const p=pEl.value.trim();if(!p)return;ctl=new AbortController();
+ try{
+  const o=await llm([{role:'system',content:ENH},{role:'user',content:p}],t=>{pEl.value=t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();});
+  pEl.value=o.replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+ }catch(e){bubble('Enhance mislukt: '+e.message,'e');}
+};
 
 /* ---------- export ---------- */
 let cancel=false;
