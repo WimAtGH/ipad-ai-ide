@@ -2159,7 +2159,14 @@ class R{
 const st=JSON.parse(store.ls_state||'null')||{};
 const cfg={...DEF,...(st.cfg||{})};
 let lib=JSON.parse(store.ls_lib||'{}');
-const ai={url:PRE['Lokaal llama.cpp :8080'],model:'',key:'',temp:.4,compact:false,...JSON.parse(store.ls_ai||'{}')};
+const ai = {
+  url: PRE['Cloudflare Worker (Nemotron)'].url,
+  model: PRE['Cloudflare Worker (Nemotron)'].model,
+  key: '',
+  temp: .4,
+  compact: false,
+  ...JSON.parse(store.ls_ai || '{}')
+};
 const save=()=>{store.ls_state=JSON.stringify({cfg,src:$('src').value});store.ls_ai=JSON.stringify(ai);};
 const log=(m,c)=>{const d=document.createElement('div');if(c)d.className=c;d.textContent=m;$('log').appendChild(d);$('log').scrollTop=1e9;};
 
@@ -2203,8 +2210,24 @@ function syncUI(){for(const [id,k] of Object.entries(MAP))$(id).value=cfg[k];
  $('a-url').value=ai.url;$('a-model').value=ai.model;$('a-key').value=ai.key;$('a-temp').value=ai.temp;$('a-compact').checked=ai.compact;}
 for(const [id,k] of Object.entries(MAP))$(id).addEventListener('input',()=>{const v=$(id).value;cfg[k]=typeof DEF[k]==='number'?parseFloat(v)||0:v;
  if(k==='text'||k==='textSize')pushText();pre.look();save();});
-$('preset').onchange=()=>{$('a-url').value=$('preset').value;$('a-url').dispatchEvent(new Event('input'));};
-[['a-url','url'],['a-model','model'],['a-key','key']].forEach(([id,k])=>$(id).addEventListener('input',()=>{ai[k]=$(id).value.trim();save();}));
+$('preset').onchange = () => {
+  const p = PRE[$('preset').value];
+  if (!p) return;
+  $('a-url').value = p.url;
+  $('a-model').value = p.model;
+  $('a-url').dispatchEvent(new Event('input'));
+  $('a-model').dispatchEvent(new Event('input'));
+};
+
+[['a-url', 'url'], ['a-model', 'model'], ['a-key', 'key']].forEach(([id, k]) =>
+  $(id).addEventListener('input', () => {
+    ai[k] = $(id).value.trim();
+    if (k === 'url' && ai.url.includes('.workers.dev') && !ai.url.includes('YOUR_SUBDOMAIN')) {
+      localStorage.setItem('nv_relay_url', ai.url);
+    }
+    save();
+  })
+);
 $('a-temp').addEventListener('input',()=>{ai.temp=parseFloat($('a-temp').value)||0;save();});
 $('a-compact').addEventListener('change',()=>{ai.compact=$('a-compact').checked;save();});
 $('bSet').onclick=()=>$('set').classList.toggle('open');
