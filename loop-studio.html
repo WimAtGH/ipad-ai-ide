@@ -2255,77 +2255,146 @@ $('bVar').onclick=()=>{const box=$('vars');box.innerHTML='';const c=document.cre
  cfg.seed=keep.seed;cfg.palette=keep.palette;r.dispose();};
 
 /* ---------- AI ---------- */
-let ctl=null;
-document.getElementById('bStop').onclick=()=>ctl&&ctl.abort();
-const bubble=(t,c)=>{
- const d=document.createElement('div');
- d.className='m '+(c||'');
- d.textContent=t;
- const ch=document.getElementById('chat');
- ch.appendChild(d);
- ch.scrollTop=1e9;
- return d;
+let ctl = null;
+document.getElementById('bStop').onclick = () => ctl && ctl.abort();
+const bubble = (t, c) => {
+  const d = document.createElement('div');
+  d.className = 'm ' + (c || '');
+  d.textContent = t;
+  const ch = document.getElementById('chat');
+  ch.appendChild(d);
+  ch.scrollTop = 1e9;
+  return d;
 };
-async function llm(ms,onTok){
- let base=ai.url.trim().replace(/\/+\$/,'');
- if(!new RegExp('/v1\$').test(base))base+='/v1';
- const cred=(ai.key||'local').replace(/[^a-zA-Z0-9._-]/g,'')||'local';
- const r=await fetch(base+'/chat/completions',{
-  method:'POST',
-  mode:'cors',
-  credentials:'omit',
-  signal:ctl.signal,
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+cred},
-  body:JSON.stringify({model:ai.model||undefined,messages:ms,temperature:ai.temp,max_tokens:16384,reasoning_effort:'low',stream:true})
- });
- if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,300));
- const ctype=r.headers.get('content-type')||'';
- if(ctype.includes('text/event-stream')&&r.body){
-  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',reason='';
-  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
-   for(const l of ls){if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
-    try{const delta=JSON.parse(d).choices?.[0]?.delta||{};
-     if(delta.reasoning_content||delta.reasoning){reason+=(delta.reasoning_content||delta.reasoning);if(!out)onTok('Thinking...\n'+reason.slice(-300));}
-     if(delta.content){out+=delta.content;onTok(out);}}catch(e){}}}
-  return out||reason;
- }else{
-  const data=await r.json(),msg=data.choices?.[0]?.message||{};
-  const out=(msg.content||msg.reasoning_content||msg.reasoning||'').trim();
-  if(out)onTok(out);
-  return out;
- }
+
+async function llm(ms, onTok) {
+  let base = ai.url.trim().replace(/\/+\$/, '');
+  if (!new RegExp('/v1\$').test(base)) base += '/v1';
+  const cred = (ai.key || 'local').replace(/[^a-zA-Z0-9._-]/g, '') || 'local';
+  const r = await fetch(base + '/chat/completions', {
+    method: 'POST',
+    mode: 'cors',
+    credentials: 'omit',
+    signal: ctl.signal,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cred },
+    body: JSON.stringify({ model: ai.model || undefined, messages: ms, temperature: ai.temp, max_tokens: 16384, stream: true })
+  });
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 300));
+  const ctype = r.headers.get('content-type') || '';
+  if (ctype.includes('text/event-stream') && r.body) {
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', out = '', reason = '';
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const ls = buf.split('\n');
+      buf = ls.pop();
+      for (const l of ls) {
+        if (!l.startsWith('data:')) continue;
+        const d = l.slice(5).trim();
+        if (d === '[DONE]') continue;
+        try {
+          const delta = JSON.parse(d).choices?.[0]?.delta || {};
+          if (delta.reasoning_content || delta.reasoning) {
+            reason += (delta.reasoning_content || delta.reasoning);
+            if (!out) onTok('Thinking...\n' + reason.slice(-300));
+          }
+          if (delta.content) {
+            out += delta.content;
+            onTok(out);
+          }
+        } catch (e) {}
+      }
+    }
+    return out || reason;
+  } else {
+    const data = await r.json(), msg = data.choices?.[0]?.message || {};
+    const out = (msg.content || msg.reasoning_content || msg.reasoning || '').trim();
+    if (out) onTok(out);
+    return out;
+  }
 }
-function extract(t){
- t=t.replace(/<think>[\s\(\S\)]*?<\/think>/g,'');
- const m=/```(?:glsl|c|cpp)?\s*\n([\s\S]*?)```/.exec(t)||new RegExp('```(?:glsl)?\\s*\\n([\\s\\S]*)$').exec(t);
- const c=(m?m[1]:t).split('\n').filter(l=>!/^\s*(#version|precision|uniform|out\s+vec4)/.test(l)).join('\n');
- return /vec3\s+scene\s*\(/.test(c)?c.trim():'';
+
+function extract(t) {
+  t = t.replace(/<think>[\s\(\S\)]*?<\/think>/g, '');
+  const m = /```(?:glsl|c|cpp)?\s*\n([\s\S]*?)```/.exec(t) || new RegExp('```(?:glsl)?\\s*\\n([\\s\\S]*)$').exec(t);
+  let raw = m ? m[1] : '';
+  if (!raw) {
+    const idx = t.indexOf('vec3 scene(');
+    if (idx !== -1 && t.slice(idx - 1, idx) !== '`') raw = t.slice(idx);
+  }
+  const c = raw.split('\n').filter(l => !/^\s*(#version|precision|uniform|out\s+vec4)/.test(l)).join('\n');
+  return /vec3\s+scene\s*\(/.test(c) ? c.trim() : '';
 }
-async function generate(req,edit){
- if(!req.trim())return;bubble(req,'u');
- const srcEl=document.getElementById('src');
- const ms=[{role:'system',content:SYS+(ai.compact?COMPACT:'')},{role:'user',content:(edit?'CURRENT SCENE:\n'+F+'glsl\n'+srcEl.value+'\n'+F+'\n':'')+'REQUEST: '+req}];
- ctl=new AbortController();
- try{for(let i=0;i<3;i++){
-  const el=bubble('…');const out=await llm(ms,t=>{el.textContent=t.length>500?'…'+t.slice(-500):t;});
-  const code=extract(out);if(!code){el.textContent='Geen GLSL-code gevonden in het antwoord.';return;}
-  srcEl.value=code;let e=apply();el.textContent='Scene ontvangen ('+code.split('\n').length+' regels). ';
-  if(!e){const r=loopCheck();log(r.msg,r.ok?'o':'e');if(!r.ok)e='LOOP CHECK FAILED: '+r.msg+'. Use only integer multiples of P*L; anything appearing must fade out at the wrap.';}
-  if(!e){el.textContent+='✓ OK';save();return;}
-  el.textContent+='✗ '+e;
-  ms.push({role:'assistant',content:out},{role:'user',content:'Fix this problem. Keep everything else identical. Reply with the complete scene function in one '+F+'glsl block.\n'+e});
- }bubble('Na 3 pogingen nog niet foutvrij. Pas de code rechts aan of probeer opnieuw.','e');}
- catch(e){bubble(e.name==='AbortError'?'Gestopt.':'Fout: '+e.message+' (draait je model/server en staat CORS aan?)','e');}
+
+async function generate(req, edit) {
+  if (!req.trim()) return;
+  bubble(req, 'u');
+  const srcEl = document.getElementById('src');
+  const ms = [
+    { role: 'system', content: SYS + (ai.compact ? COMPACT : '') },
+    { role: 'user', content: (edit ? 'CURRENT SCENE:\n' + F + 'glsl\n' + srcEl.value + '\n' + F + '\n' : '') + 'REQUEST: ' + req }
+  ];
+  ctl = new AbortController();
+  try {
+    for (let i = 0; i < 3; i++) {
+      const el = bubble('…');
+      const out = await llm(ms, t => { el.textContent = t.length > 500 ? '…' + t.slice(-500) : t; });
+      const code = extract(out);
+      if (!code) {
+        el.textContent = 'Geen GLSL-code gevonden in het antwoord (model bleef hangen in denk-tekst).';
+        return;
+      }
+      srcEl.value = code;
+      let e = apply();
+      el.textContent = 'Scene ontvangen (' + code.split('\n').length + ' regels). ';
+      if (!e) {
+        const r = loopCheck();
+        log(r.msg, r.ok ? 'o' : 'e');
+        if (!r.ok) e = 'LOOP CHECK FAILED: ' + r.msg + '. Use only integer multiples of P*L; anything appearing must fade out at the wrap.';
+      }
+      if (!e) {
+        el.textContent += '✓ OK';
+        save();
+        return;
+      }
+      el.textContent += '✗ ' + e;
+      ms.push(
+        { role: 'assistant', content: out },
+        { role: 'user', content: 'Fix this problem. Keep everything else identical. Reply with the complete scene function in one ' + F + 'glsl block.\n' + e }
+      );
+    }
+    bubble('Na 3 pogingen nog niet foutvrij. Pas de code rechts aan of probeer opnieuw.', 'e');
+  } catch (e) {
+    bubble(e.name === 'AbortError' ? 'Gestopt.' : 'Fout: ' + e.message + ' (draait je model/server en staat CORS aan?)', 'e');
+  }
 }
-document.getElementById('bGen').onclick=()=>generate(document.getElementById('prompt').value,false);
-document.getElementById('bEdit').onclick=()=>generate(document.getElementById('prompt').value,true);
-document.getElementById('bEnh').onclick=async()=>{
- const pEl=document.getElementById('prompt');
- const p=pEl.value.trim();if(!p)return;ctl=new AbortController();
- try{
-  const o=await llm([{role:'system',content:ENH},{role:'user',content:p}],t=>{pEl.value=t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();});
-  pEl.value=o.replace(/<think>[\s\S]*?<\/think>/g,'').trim();
- }catch(e){bubble('Enhance mislukt: '+e.message,'e');}
+
+document.getElementById('bGen').onclick = () => generate(document.getElementById('prompt').value, false);
+document.getElementById('bEdit').onclick = () => generate(document.getElementById('prompt').value, true);
+document.getElementById('bEnh').onclick = async () => {
+  const pEl = document.getElementById('prompt');
+  const p = pEl.value.trim();
+  if (!p) return;
+  const orig = p;
+  pEl.value = 'Enhance bezig...';
+  ctl = new AbortController();
+  try {
+    const o = await llm(
+      [{ role: 'system', content: ENH }, { role: 'user', content: orig }],
+      t => {
+        if (!t.startsWith('Thinking...')) {
+          pEl.value = t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+        }
+      }
+    );
+    const clean = o.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    pEl.value = clean && !clean.startsWith('Thinking...') ? clean : orig;
+  } catch (e) {
+    pEl.value = orig;
+    bubble('Enhance mislukt: ' + e.message, 'e');
+  }
 };
 
 /* ---------- export ---------- */
