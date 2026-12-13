@@ -2276,7 +2276,7 @@ async function llm(ms,onTok){
   credentials:'omit',
   signal:ctl.signal,
   headers:{'Content-Type':'application/json','Authorization':'Bearer '+cred},
-  body:JSON.stringify({model:ai.model||undefined,messages:ms,temperature:ai.temp,max_tokens:8192,stream:true})
+  body:JSON.stringify({model:ai.model||undefined,messages:ms,temperature:ai.temp,max_tokens:16384,reasoning_effort:'low',stream:true})
  });
  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,300));
  const ctype=r.headers.get('content-type')||'';
