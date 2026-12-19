@@ -8,221 +8,437 @@ const DEFAULT_FILES = [
   }
 ];
 
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-  files: DEFAULT_FILES,
-  folders: [],
-  activeId: 'f1'
-};
+// ---------------------------------------------------------------------------
+// Path helpers
+// ---------------------------------------------------------------------------
+function normPath(p) {
+  const parts = String(p || '').replace(/\\/g, '/').split('/').map(s => s.trim()).filter(s => s && s !== '.');
+  if (parts.includes('..')) return null;
+  return parts.join('/');
+}
+function baseName(p) { return p.slice(p.lastIndexOf('/') + 1); }
+function dirName(p) { return p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : ''; }
+function joinPath(dir, name) { return dir ? dir + '/' + name : name; }
+function newId() { return 'f' + Date.now() + Math.floor(Math.random() * 100000); }
 
-// Ensure folders array exists (migration)
-if (!state.folders) state.folders = [];
-// Ensure files have path property
-state.files.forEach(f => { if (!f.path) f.path = f.name; });
+// ---------------------------------------------------------------------------
+// State (+ migration from older saved versions)
+//   files:          every file in the project  { id, name, path, content }
+//   folders:        explicit folder paths (so empty folders survive)
+//   openIds:        which files are open as tabs (closing a tab never deletes a file)
+//   collapsed:      folder paths that are collapsed in the explorer
+//   selectedFolder: target folder for "new file" / "new folder"
+// ---------------------------------------------------------------------------
+let state = null;
+try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) {}
+if (!state || !Array.isArray(state.files) || !state.files.length) {
+  state = { files: JSON.parse(JSON.stringify(DEFAULT_FILES)), folders: [], activeId: 'f1' };
+}
+if (!Array.isArray(state.folders)) state.folders = [];
+if (!Array.isArray(state.collapsed)) state.collapsed = [];
+if (typeof state.selectedFolder !== 'string') state.selectedFolder = '';
+
+(function migrate() {
+  const seen = new Set();
+  state.files.forEach(f => {
+    if (typeof f.content !== 'string') f.content = '';
+    let p = normPath(f.path || f.name) || normPath(f.name) || 'untitled';
+    // De-duplicate identical paths from older versions (e.g. same file opened twice)
+    if (seen.has(p)) {
+      const dir = dirName(p), base = baseName(p), dot = base.lastIndexOf('.');
+      const stem = dot > 0 ? base.slice(0, dot) : base, ext = dot > 0 ? base.slice(dot) : '';
+      let n = 2, cand;
+      do { cand = joinPath(dir, stem + '-' + n + ext); n++; } while (seen.has(cand));
+      p = cand;
+    }
+    seen.add(p);
+    f.path = p;
+    f.name = baseName(p);
+    ensureFolder(dirName(p));
+  });
+  if (!Array.isArray(state.openIds)) state.openIds = state.files.map(f => f.id);
+})();
 
 let syncTimer = null;
 let saveState = () => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { console.warn('Could not save state:', e); }
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { if (typeof updateDetachedPreview === 'function') updateDetachedPreview(); }, 400);
 };
 
 const getActiveFile = () => state.files.find(f => f.id === state.activeId) || state.files[0];
 
-// Folder helpers
+// Keep state internally consistent (call after any structural change)
+function normalizeState() {
+  if (!state.files.length) {
+    state.files.push({ id: newId(), name: 'index.html', path: 'index.html', content: '' });
+  }
+  const ids = new Set(state.files.map(f => f.id));
+  state.openIds = state.openIds.filter((id, i, a) => ids.has(id) && a.indexOf(id) === i);
+  if (!ids.has(state.activeId)) state.activeId = state.openIds[0] || state.files[0].id;
+  if (!state.openIds.includes(state.activeId)) state.openIds.push(state.activeId);
+}
+
+// ---------------------------------------------------------------------------
+// Folder / file model
+// ---------------------------------------------------------------------------
 function ensureFolder(path) {
   if (!path) return;
   const parts = path.split('/').filter(Boolean);
   for (let i = 1; i <= parts.length; i++) {
     const folderPath = parts.slice(0, i).join('/');
-    if (!state.folders.includes(folderPath)) {
-      state.folders.push(folderPath);
-    }
+    if (!state.folders.includes(folderPath)) state.folders.push(folderPath);
   }
 }
 
-function getFilesInFolder(folderPath) {
-  if (!folderPath) return state.files.filter(f => !f.path.includes('/'));
-  return state.files.filter(f => {
-    const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
-    return dir === folderPath;
-  });
+function isFolder(path) {
+  return !!path && (state.folders.includes(path) || state.files.some(f => f.path.startsWith(path + '/')));
 }
 
+// A path is blocked if a file already sits where a folder (or a parent folder) would need to be
+function parentIsFile(path) {
+  const parts = path.split('/');
+  for (let i = 1; i < parts.length; i++) {
+    if (state.files.some(f => f.path === parts.slice(0, i).join('/'))) return true;
+  }
+  return false;
+}
+
+function allFolders() {
+  const set = new Set();
+  const add = p => {
+    const parts = p.split('/').filter(Boolean);
+    for (let i = 1; i <= parts.length; i++) set.add(parts.slice(0, i).join('/'));
+  };
+  state.folders.forEach(add);
+  state.files.forEach(f => add(dirName(f.path)));
+  return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+}
+
+// Direct child folders of folderPath only
 function getSubFolders(folderPath) {
   const prefix = folderPath ? folderPath + '/' : '';
-  const subfolders = new Set();
-  state.folders.forEach(f => {
-    if (f.startsWith(prefix) && f !== folderPath) {
-      const rest = f.slice(prefix.length);
-      const firstSeg = rest.split('/')[0];
-      if (firstSeg) subfolders.add(folderPath ? folderPath + '/' + firstSeg : firstSeg);
-    }
-  });
-  // Also infer from file paths
-  state.files.forEach(f => {
-    if (f.path.includes('/')) {
-      const parts = f.path.split('/');
-      for (let i = 1; i < parts.length; i++) {
-        subfolders.add(parts.slice(0, i).join('/'));
-      }
-    }
-  });
-  return [...subfolders].sort();
+  const out = new Set();
+  const consider = p => {
+    if (!p || p === folderPath || !p.startsWith(prefix)) return;
+    const seg = p.slice(prefix.length).split('/')[0];
+    if (seg) out.add(prefix + seg);
+  };
+  state.folders.forEach(consider);
+  state.files.forEach(f => consider(dirName(f.path)));
+  return [...out];
 }
+
+function getFilesInFolder(folderPath) {
+  return state.files.filter(f => dirName(f.path) === folderPath);
+}
+
+// Find a file by full path first; fall back to bare file name (used by the AI helper)
+function findFile(ref) {
+  if (!ref) return null;
+  const r = normPath(ref);
+  if (!r) return null;
+  const exact = state.files.find(x => x.path === r);
+  if (exact) return exact;
+  const byName = state.files.filter(x => x.name === r);
+  if (!byName.length) return null;
+  return byName.find(x => x.id === state.activeId) || byName[0];
+}
+
+function createFile(rawPath, content = '', silent = false) {
+  const warn = m => { if (!silent) alert(m); };
+  const path = normPath(rawPath);
+  if (!path) { warn('Invalid file path.'); return null; }
+  const existing = state.files.find(f => f.path === path);
+  if (existing) return existing;
+  if (isFolder(path)) { warn('A folder named "' + path + '" already exists.'); return null; }
+  if (parentIsFile(path)) { warn('A file is in the way of that folder path.'); return null; }
+  ensureFolder(dirName(path));
+  const f = { id: newId(), name: baseName(path), path, content };
+  state.files.push(f);
+  return f;
+}
+
+function createFolder(rawPath) {
+  const path = normPath(rawPath);
+  if (!path) { alert('Invalid folder path.'); return null; }
+  if (state.files.some(f => f.path === path) || parentIsFile(path)) {
+    alert('A file is in the way of that folder path.');
+    return null;
+  }
+  ensureFolder(path);
+  // make sure it and its parents are visible
+  state.collapsed = state.collapsed.filter(c => c !== path && !path.startsWith(c + '/'));
+  state.selectedFolder = path;
+  return path;
+}
+
+function relocateFile(file, rawNewPath) {
+  const newPath = normPath(rawNewPath);
+  if (!newPath) { alert('Invalid path.'); return false; }
+  if (newPath === file.path) return true;
+  if (state.files.some(f => f.path === newPath && f.id !== file.id)) { alert('"' + newPath + '" already exists.'); return false; }
+  if (isFolder(newPath)) { alert('A folder named "' + newPath + '" already exists.'); return false; }
+  if (parentIsFile(newPath)) { alert('A file is in the way of that folder path.'); return false; }
+  ensureFolder(dirName(newPath));
+  file.path = newPath;
+  file.name = baseName(newPath);
+  return true;
+}
+
+function relocateFolder(oldPath, rawNewPath) {
+  const newPath = normPath(rawNewPath);
+  if (!newPath) { alert('Invalid folder path.'); return false; }
+  if (newPath === oldPath) return true;
+  if (newPath.startsWith(oldPath + '/')) { alert("A folder can't be moved into itself."); return false; }
+  if (isFolder(newPath) || state.files.some(f => f.path === newPath)) { alert('"' + newPath + '" already exists.'); return false; }
+  if (parentIsFile(newPath)) { alert('A file is in the way of that folder path.'); return false; }
+  const remap = p => p === oldPath ? newPath : (p.startsWith(oldPath + '/') ? newPath + p.slice(oldPath.length) : p);
+  state.files.forEach(f => { f.path = remap(f.path); f.name = baseName(f.path); });
+  state.folders = [...new Set(state.folders.map(remap))];
+  state.collapsed = state.collapsed.map(remap);
+  state.selectedFolder = remap(state.selectedFolder);
+  ensureFolder(newPath);
+  return true;
+}
+
+function deleteFileById(id) {
+  state.files = state.files.filter(f => f.id !== id);
+  state.openIds = state.openIds.filter(x => x !== id);
+}
+
+function deleteFolderPath(folderPath) {
+  const ids = state.files.filter(f => f.path.startsWith(folderPath + '/')).map(f => f.id);
+  state.files = state.files.filter(f => !ids.includes(f.id));
+  state.openIds = state.openIds.filter(x => !ids.includes(x));
+  state.folders = state.folders.filter(f => f !== folderPath && !f.startsWith(folderPath + '/'));
+  state.collapsed = state.collapsed.filter(f => f !== folderPath && !f.startsWith(folderPath + '/'));
+  if (state.selectedFolder === folderPath || state.selectedFolder.startsWith(folderPath + '/')) {
+    state.selectedFolder = dirName(folderPath);
+  }
+}
+
+function revealFile(file) {
+  const dir = dirName(file.path);
+  state.collapsed = state.collapsed.filter(c => !(dir === c || dir.startsWith(c + '/')));
+}
+
+function openFile(id) {
+  const f = state.files.find(x => x.id === id);
+  if (!f) return;
+  if (!state.openIds.includes(id)) state.openIds.push(id);
+  state.activeId = id;
+  state.selectedFolder = dirName(f.path);
+  revealFile(f);
+  saveState(); loadActiveFile();
+  if (window.innerWidth <= 760) document.getElementById('sidebar').classList.add('collapsed');
+}
+
+function closeTab(id) {
+  const idx = state.openIds.indexOf(id);
+  if (idx === -1 || state.openIds.length <= 1) return;
+  state.openIds.splice(idx, 1);
+  if (state.activeId === id) state.activeId = state.openIds[Math.min(idx, state.openIds.length - 1)];
+  saveState(); loadActiveFile();
+}
+
+// ---------------------------------------------------------------------------
+// Explorer UI
+// ---------------------------------------------------------------------------
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function fileIcon(name) {
+  const n = name.toLowerCase();
+  if (n.endsWith('.html') || n.endsWith('.htm')) return '🌐';
+  if (n.endsWith('.css')) return '🎨';
+  if (n.endsWith('.js') || n.endsWith('.mjs') || n.endsWith('.ts')) return '⚡';
+  if (n.endsWith('.json')) return '📋';
+  if (n.endsWith('.md')) return '📝';
+  if (n.endsWith('.py')) return '🐍';
+  if (n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.svg') || n.endsWith('.ico') || n.endsWith('.gif') || n.endsWith('.webp')) return '🖼️';
+  return '📄';
+}
+
+const byLabel = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
 function renderFileTree() {
   const container = document.getElementById('file-tree');
   if (!container) return;
+  const scroll = container.scrollTop;
   container.innerHTML = '';
-  buildTreeLevel(container, '');
+
+  const root = document.createElement('div');
+  root.className = 'tree-item tree-root' + (!state.selectedFolder ? ' selected-folder' : '');
+  root.innerHTML = '<span class="chev"></span><span class="icon">🗂️</span><span class="label">Project root</span>';
+  root.onclick = () => { state.selectedFolder = ''; saveState(); renderFileTree(); };
+  container.appendChild(root);
+
+  buildTreeLevel(container, '', 0);
+  container.scrollTop = scroll;
 }
 
-function buildTreeLevel(container, folderPath) {
-  const subfolders = getSubFolders(folderPath).sort();
-  const files = getFilesInFolder(folderPath).sort((a, b) => a.path.localeCompare(b.path));
+function moreButton(onTap) {
+  const b = document.createElement('span');
+  b.className = 'more';
+  b.textContent = '⋯';
+  b.title = 'Actions';
+  b.onclick = (e) => { e.stopPropagation(); onTap(); };
+  return b;
+}
 
-  subfolders.forEach(folder => {
-    const name = folder.slice(folderPath ? folderPath.length + 1 : 0);
+function buildTreeLevel(container, folderPath, depth) {
+  const pad = 8 + depth * 14;
+
+  getSubFolders(folderPath).sort((a, b) => byLabel(baseName(a), baseName(b))).forEach(folder => {
+    const collapsed = state.collapsed.includes(folder);
     const el = document.createElement('div');
-    el.className = 'tree-item tree-folder';
-    el.innerHTML = `<span class="icon folder-icon">📂</span><span class="label">${escHtml(name)}</span>`;
-    const children = document.createElement('div');
-    children.className = 'tree-folder-children';
-    buildTreeLevel(children, folder);
-
-    let expanded = true;
-    el.querySelector('.folder-icon').addEventListener('click', (e) => {
-      e.stopPropagation();
-      expanded = !expanded;
-      el.querySelector('.folder-icon').textContent = expanded ? '📂' : '📁';
-      children.classList.toggle('collapsed', !expanded);
-    });
-
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      showFolderContextMenu(e, folder);
-    });
-
-    // Long press for folder actions
-    let lpTimer;
-    el.addEventListener('touchstart', () => { lpTimer = setTimeout(() => showFolderContextMenu({ clientX: el.getBoundingClientRect().left, clientY: el.getBoundingClientRect().bottom, preventDefault(){} }, folder), 600); });
-    el.addEventListener('touchend', () => clearTimeout(lpTimer));
-    el.addEventListener('touchmove', () => clearTimeout(lpTimer));
-
-    container.appendChild(el);
-    container.appendChild(children);
-  });
-
-  files.forEach(file => {
-    const el = document.createElement('div');
-    el.className = 'tree-item' + (file.id === state.activeId ? ' active' : '');
-    el.style.paddingLeft = (folderPath ? 16 : 8) + 'px';
-    const icon = fileIcon(file.path);
-    el.innerHTML = `<span class="icon">${icon}</span><span class="label">${escHtml(file.name)}</span>`;
+    el.className = 'tree-item tree-folder' + (state.selectedFolder === folder ? ' selected-folder' : '');
+    el.style.paddingLeft = pad + 'px';
+    el.innerHTML =
+      `<span class="chev">${collapsed ? '▸' : '▾'}</span>` +
+      `<span class="icon">${collapsed ? '📁' : '📂'}</span>` +
+      `<span class="label">${escHtml(baseName(folder))}</span>`;
+    el.appendChild(moreButton(() => showFolderMenu(folder)));
     el.onclick = () => {
-      state.activeId = file.id;
-      saveState(); loadActiveFile();
+      state.collapsed = collapsed ? state.collapsed.filter(c => c !== folder) : [...state.collapsed, folder];
+      state.selectedFolder = folder;
+      saveState(); renderFileTree();
     };
-    // Long press for file actions
-    let lpTimer;
-    el.addEventListener('touchstart', () => { lpTimer = setTimeout(() => showFileContextMenu({ clientX: el.getBoundingClientRect().left + 80, clientY: el.getBoundingClientRect().bottom, preventDefault(){} }, file), 600); });
-    el.addEventListener('touchend', () => clearTimeout(lpTimer));
-    el.addEventListener('touchmove', () => clearTimeout(lpTimer));
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); showFolderMenu(folder); });
+    container.appendChild(el);
+    if (!collapsed) buildTreeLevel(container, folder, depth + 1);
+  });
+
+  getFilesInFolder(folderPath).sort((a, b) => byLabel(a.name, b.name)).forEach(file => {
+    const el = document.createElement('div');
+    el.className = 'tree-item tree-file' + (file.id === state.activeId ? ' active' : '');
+    el.style.paddingLeft = pad + 'px';
+    el.title = file.path;
+    el.innerHTML =
+      `<span class="chev"></span>` +
+      `<span class="icon">${fileIcon(file.name)}</span>` +
+      `<span class="label">${escHtml(file.name)}</span>`;
+    el.appendChild(moreButton(() => showFileMenu(file)));
+    el.onclick = () => openFile(file.id);
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); showFileMenu(file); });
     container.appendChild(el);
   });
 }
 
-function fileIcon(name) {
-  if (name.endsWith('.html') || name.endsWith('.htm')) return '🌐';
-  if (name.endsWith('.css')) return '🎨';
-  if (name.endsWith('.js') || name.endsWith('.ts')) return '⚡';
-  if (name.endsWith('.json')) return '📋';
-  if (name.endsWith('.md')) return '📝';
-  if (name.endsWith('.py')) return '🐍';
-  if (name.endsWith('.png') || name.endsWith('.jpg') || name.endsWith('.svg') || name.endsWith('.ico')) return '🖼️';
-  return '📄';
+// Bottom-sheet action menu (replaces numbered prompt() menus)
+function actionSheet(title, items) {
+  const old = document.getElementById('action-sheet');
+  if (old) old.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'action-sheet';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px;';
+  const box = document.createElement('div');
+  box.style.cssText = 'width:100%;max-width:420px;max-height:75dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;';
+  const h = document.createElement('div');
+  h.textContent = title;
+  h.style.cssText = 'padding:6px 8px;font-size:12px;color:var(--muted);word-break:break-all;';
+  box.appendChild(h);
+  items.forEach(it => {
+    const b = document.createElement('button');
+    b.textContent = it.label;
+    b.style.cssText = 'text-align:left;padding:12px 14px;font-size:15px;white-space:normal;';
+    if (it.danger) b.style.color = '#f87171';
+    b.onclick = () => { overlay.remove(); it.run(); };
+    box.appendChild(b);
+  });
+  const cancel = document.createElement('button');
+  cancel.textContent = 'Cancel';
+  cancel.style.cssText = 'padding:12px 14px;font-size:15px;';
+  cancel.onclick = () => overlay.remove();
+  box.appendChild(cancel);
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
 }
 
-function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-function showFileContextMenu(e, file) {
-  const actions = ['Rename', 'Delete', 'Move to folder'];
-  const pick = prompt(`File: ${file.name}\n\nActions:\n1. Rename\n2. Delete\n3. Move to folder\n\nEnter number:`);
-  const idx = parseInt(pick, 10);
-  if (idx === 1) {
-    const newName = prompt('New name:', file.name);
-    if (newName && newName.trim() && newName.trim() !== file.name) {
-      const dir = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) + '/' : '';
-      file.name = newName.trim();
-      file.path = dir + file.name;
-      saveState(); loadActiveFile();
-    }
-  } else if (idx === 2) {
-    if (confirm('Delete ' + file.name + '?')) {
-      state.files = state.files.filter(f => f.id !== file.id);
-      if (state.files.length === 0) state.files.push({ id: 'f' + Date.now(), name: 'index.html', path: 'index.html', content: '' });
-      if (!state.files.some(f => f.id === state.activeId)) state.activeId = state.files[0].id;
-      saveState(); loadActiveFile();
-    }
-  } else if (idx === 3) {
-    const folder = prompt('Move to folder path (leave empty for root):\n\nExisting folders:\n' + (state.folders.join('\n') || '(none)'));
-    if (folder !== null) {
-      const trimmed = folder.trim();
-      ensureFolder(trimmed);
-      file.path = trimmed ? trimmed + '/' + file.name : file.name;
-      saveState(); loadActiveFile();
-    }
-  }
+// Tap-to-choose destination folder
+function pickFolder(title, exclude, cb) {
+  const items = [{ label: '/  (project root)', run: () => cb('') }];
+  allFolders().forEach(p => {
+    if (exclude && (p === exclude || p.startsWith(exclude + '/'))) return;
+    items.push({ label: p + '/', run: () => cb(p) });
+  });
+  actionSheet(title, items);
 }
 
-function showFolderContextMenu(e, folderPath) {
-  const actions = ['New file in folder', 'Delete folder', 'Rename folder'];
-  const pick = prompt(`Folder: ${folderPath}\n\nActions:\n1. New file here\n2. Delete folder\n3. Rename folder\n\nEnter number:`);
-  const idx = parseInt(pick, 10);
-  if (idx === 1) {
-    const name = prompt('New file name:', 'untitled.js');
-    if (name && name.trim()) {
-      const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
-      const path = folderPath + '/' + name.trim();
-      state.files.push({ id, name: name.trim(), path, content: '' });
-      ensureFolder(folderPath);
-      state.activeId = id;
-      saveState(); loadActiveFile();
-    }
-  } else if (idx === 2) {
-    if (confirm('Delete folder "' + folderPath + '" and all contents?')) {
-      state.files = state.files.filter(f => !f.path.startsWith(folderPath + '/'));
-      state.folders = state.folders.filter(f => f !== folderPath && !f.startsWith(folderPath + '/'));
-      if (!state.files.some(f => f.id === state.activeId)) state.activeId = state.files[0]?.id;
-      if (state.files.length === 0) state.files.push({ id: 'f' + Date.now(), name: 'index.html', path: 'index.html', content: '' });
-      saveState(); loadActiveFile();
-    }
-  } else if (idx === 3) {
-    const newName = prompt('Rename folder "' + folderPath + '" to (name only):', folderPath.split('/').pop());
-    if (newName && newName.trim()) {
-      const parent = folderPath.includes('/') ? folderPath.slice(0, folderPath.lastIndexOf('/')) : '';
-      const newPath = parent ? parent + '/' + newName.trim() : newName.trim();
-      // Update all file paths and folder references
-      state.files.forEach(f => {
-        if (f.path === folderPath || f.path.startsWith(folderPath + '/')) {
-          f.path = newPath + f.path.slice(folderPath.length);
+function afterStructureChange() {
+  normalizeState();
+  saveState();
+  loadActiveFile();
+}
+
+function showFileMenu(file) {
+  actionSheet(file.path, [
+    { label: '✏️  Rename', run: () => {
+        const n = prompt('New name:', file.name);
+        if (!n || !n.trim() || n.trim() === file.name) return;
+        if (relocateFile(file, joinPath(dirName(file.path), n.trim()))) afterStructureChange();
+      } },
+    { label: '📂  Move to folder…', run: () => pickFolder('Move "' + file.name + '" to…', null, (dest) => {
+        if (relocateFile(file, joinPath(dest, file.name))) {
+          if (dest) state.collapsed = state.collapsed.filter(c => !(dest === c || dest.startsWith(c + '/')));
+          afterStructureChange();
         }
-      });
-      state.folders = state.folders.map(f => {
-        if (f === folderPath) return newPath;
-        if (f.startsWith(folderPath + '/')) return newPath + f.slice(folderPath.length);
-        return f;
-      });
-      saveState(); loadActiveFile();
-    }
-  }
+      }) },
+    { label: '📑  Duplicate', run: () => {
+        const dir = dirName(file.path), dot = file.name.lastIndexOf('.');
+        const stem = dot > 0 ? file.name.slice(0, dot) : file.name, ext = dot > 0 ? file.name.slice(dot) : '';
+        let n = 1, cand;
+        do { cand = joinPath(dir, stem + '-copy' + (n > 1 ? n : '') + ext); n++; } while (state.files.some(f => f.path === cand));
+        const f = createFile(cand, file.content);
+        if (f) { state.openIds.push(f.id); state.activeId = f.id; afterStructureChange(); }
+      } },
+    { label: '🗑️  Delete', danger: true, run: () => {
+        if (!confirm('Delete ' + file.path + '?')) return;
+        deleteFileById(file.id);
+        afterStructureChange();
+      } }
+  ]);
+}
+
+function showFolderMenu(folder) {
+  actionSheet(folder + '/', [
+    { label: '📄  New file here', run: () => {
+        const n = prompt('New file name (or sub-path) in ' + folder + '/:', 'untitled.js');
+        if (!n || !n.trim()) return;
+        const f = createFile(joinPath(folder, n.trim()));
+        if (f) openFile(f.id);
+      } },
+    { label: '📁  New subfolder', run: () => {
+        const n = prompt('New folder name in ' + folder + '/:', 'new-folder');
+        if (!n || !n.trim()) return;
+        if (createFolder(joinPath(folder, n.trim()))) { saveState(); renderFileTree(); }
+      } },
+    { label: '✏️  Rename folder', run: () => {
+        const n = prompt('Rename folder to:', baseName(folder));
+        if (!n || !n.trim() || n.trim() === baseName(folder)) return;
+        if (relocateFolder(folder, joinPath(dirName(folder), n.trim()))) afterStructureChange();
+      } },
+    { label: '📂  Move folder to…', run: () => pickFolder('Move "' + baseName(folder) + '" to…', folder, (dest) => {
+        if (relocateFolder(folder, joinPath(dest, baseName(folder)))) afterStructureChange();
+      }) },
+    { label: '🗑️  Delete folder and contents', danger: true, run: () => {
+        const n = state.files.filter(f => f.path.startsWith(folder + '/')).length;
+        if (!confirm('Delete folder "' + folder + '" and its ' + n + ' file(s)?')) return;
+        deleteFolderPath(folder);
+        afterStructureChange();
+      } }
+  ]);
 }
 
 function modeFor(name) {
-  if (name.endsWith('.js') || name.endsWith('.json')) return 'javascript';
-  if (name.endsWith('.css')) return 'css';
-  if (name.endsWith('.py')) return 'python';
-  if (name.endsWith('.md')) return 'markdown';
+  const n = name.toLowerCase();
+  if (n.endsWith('.js') || n.endsWith('.mjs') || n.endsWith('.ts') || n.endsWith('.json')) return 'javascript';
+  if (n.endsWith('.css')) return 'css';
+  if (n.endsWith('.py')) return 'python';
+  if (n.endsWith('.md')) return 'markdown';
+  if (n.endsWith('.svg') || n.endsWith('.xml')) return 'xml';
   return 'htmlmixed';
 }
 
@@ -271,19 +487,19 @@ if (window.CodeMirror) {
 function renderTabs() {
   const bar = document.getElementById('tabs-bar');
   bar.innerHTML = '';
-  state.files.forEach(file => {
+  const open = state.openIds.map(id => state.files.find(f => f.id === id)).filter(Boolean);
+  open.forEach(file => {
     const tab = document.createElement('div');
     tab.className = 'tab' + (file.id === state.activeId ? ' active' : '');
-    const display = file.path && file.path.includes('/') ? file.path.split('/').pop() : file.name;
-    tab.innerHTML = `<span>${escHtml(display)}</span>` + (state.files.length > 1 ? `<span class="close">×</span>` : '');
+    tab.title = file.path;
+    // If two open tabs share a file name, show the parent folder too
+    const clash = open.some(o => o.id !== file.id && o.name === file.name);
+    const parent = baseName(dirName(file.path));
+    const display = clash && parent ? parent + '/' + file.name : file.name;
+    tab.innerHTML = `<span>${escHtml(display)}</span>` + (open.length > 1 ? `<span class="close">×</span>` : '');
     tab.onclick = (e) => {
-      if (e.target.classList.contains('close')) {
-        state.files = state.files.filter(x => x.id !== file.id);
-        if (state.activeId === file.id) state.activeId = state.files[0].id;
-      } else {
-        state.activeId = file.id;
-      }
-      saveState(); loadActiveFile();
+      if (e.target.classList.contains('close')) closeTab(file.id);
+      else openFile(file.id);
     };
     bar.appendChild(tab);
     if (file.id === state.activeId) {
@@ -294,27 +510,22 @@ function renderTabs() {
 }
 
 function loadActiveFile() {
+  normalizeState();
   const f = getActiveFile();
   if (!f) return;
-  state.activeId = f.id;
   editor.setMode(modeFor(f.name));
-  if (editor.getValue() !== f.content) editor.setValue(f.content);
+  if (editor.getValue() !== f.content) {
+    editor.setValue(f.content);
+    if (editor.cm) editor.cm.clearHistory(); // don't let Undo bleed into the previous file
+  }
   renderTabs();
-  renderFileTree();
 }
 
 document.getElementById('btn-new').onclick = () => {
-  const name = prompt('New file path (e.g. src/app.js, styles/main.css):', 'script.js');
-  if (!name) return;
-  const trimmed = name.trim();
-  const parts = trimmed.split('/');
-  const fileName = parts.pop();
-  const folderPath = parts.join('/');
-  if (folderPath) ensureFolder(folderPath);
-  const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
-  state.files.push({ id, name: fileName, path: trimmed, content: '' });
-  state.activeId = id;
-  saveState(); loadActiveFile();
+  const name = prompt('New file path (e.g. src/app.js, styles/main.css):', joinPath(state.selectedFolder, 'untitled.js'));
+  if (!name || !name.trim()) return;
+  const f = createFile(name.trim());
+  if (f) openFile(f.id);
 };
 
 document.getElementById('btn-open').onclick = () => document.getElementById('file-input').click();
@@ -323,10 +534,15 @@ document.getElementById('file-input').onchange = (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    const id = 'f' + Date.now();
-    state.files.push({ id, name: file.name, content: reader.result });
-    state.activeId = id;
-    saveState(); loadActiveFile();
+    // Imported into the currently selected folder; replaces content if the same path already exists
+    const path = joinPath(state.selectedFolder, file.name);
+    const existing = state.files.find(f => f.path === path);
+    if (existing) {
+      if (confirm(path + ' already exists. Replace its content?')) { existing.prevContent = existing.content; existing.content = reader.result; openFile(existing.id); }
+    } else {
+      const f = createFile(path, reader.result);
+      if (f) openFile(f.id);
+    }
   };
   reader.readAsText(file);
   e.target.value = '';
@@ -344,19 +560,71 @@ document.getElementById('btn-save').onclick = () => {
 };
 
 let detachedWin = null;
+// Resolve a relative reference (e.g. "../js/app.js") against the HTML file that contains it
+function resolveRef(basePath, ref) {
+  ref = String(ref || '').split('#')[0].split('?')[0].trim();
+  if (!ref || /^([a-z][a-z0-9+.-]*:)?\/\//i.test(ref) || /^(data|blob|mailto|javascript):/i.test(ref)) return null;
+  const parts = ref.startsWith('/') ? [] : dirName(basePath).split('/').filter(Boolean);
+  ref.split('/').forEach(seg => {
+    if (!seg || seg === '.') return;
+    if (seg === '..') parts.pop(); else parts.push(seg);
+  });
+  return parts.join('/');
+}
+
 function buildPreviewHTML() {
   const active = getActiveFile();
-  const css = state.files.filter(f => f.name.endsWith('.css')).map(f => f.content).join('\n');
-  const js = state.files.filter(f => f.name.endsWith('.js')).map(f => f.content).join('\n');
-  let html = active.name.endsWith('.html')
-    ? active.content
-    : `<!DOCTYPE html><html><head><style>${css}</style></head><body><script>${active.content}<\/script></body></html>`;
-      html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)><\/script>/gi, (m, a, src, b) => {
-      const name = src.split('/').pop().split('?')[0];
-      const tab = state.files.find(f => (f.name === name || f.path.endsWith('/' + name)) && f.content.trim().length > 20);
-      if (tab) return `<script>\n${tab.content}\n<\/script>`;
+  const isHtml = /\.html?$/i.test(active.name);
+  const used = new Set();
+
+  // Exact project path first; fall back to file name so flat projects keep working
+  const lookup = (ref) => {
+    const p = resolveRef(active.path, ref);
+    if (p === null) return null;
+    return state.files.find(f => f.path === p) || state.files.find(f => f.name === baseName(p)) || null;
+  };
+  const safeJs = (s) => s.replace(/<\/script/gi, '<\\/script');
+
+  let html;
+  if (!isHtml) {
+    const css = state.files.filter(f => f.name.endsWith('.css')).map(f => f.content).join('\n');
+    html = `<!DOCTYPE html><html><head><style>${css}</style></head><body><script>${safeJs(active.content)}<\/script></body></html>`;
+  } else {
+    html = active.content;
+
+    // <script src="local.js"> -> inline the project file
+    html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)><\/script>/gi, (m, a, src, b) => {
+      const tab = lookup(src);
+      if (tab && tab.content.trim().length > 20) {
+        used.add(tab.id);
+        return `<script>\n${safeJs(tab.content)}\n<\/script>`;
+      }
       return /crossorigin/i.test(a + b) ? m : `<script${a} src="${src}" crossorigin="anonymous"${b}><\/script>`;
     });
+
+    // <link rel="stylesheet" href="local.css"> -> inline the project file
+    html = html.replace(/<link\b[^>]*>/gi, (tag) => {
+      if (!/rel=["']?stylesheet/i.test(tag)) return tag;
+      const h = tag.match(/href=["']([^"']+)["']/i);
+      if (!h) return tag;
+      const tab = lookup(h[1]);
+      if (!tab) return tag;
+      used.add(tab.id);
+      return `<style>\n${tab.content}\n</style>`;
+    });
+
+    // Nothing referenced? Keep the old "separate css/js tabs belong to this page" behaviour,
+    // but only for files in the same folder (or below) as the HTML file.
+    if (!used.size) {
+      const dir = dirName(active.path);
+      const near = state.files.filter(f => f.id !== active.id && (!dir || f.path.startsWith(dir + '/')));
+      const css = near.filter(f => f.name.endsWith('.css')).map(f => f.content).join('\n');
+      const js = near.filter(f => f.name.endsWith('.js')).map(f => f.content).join('\n');
+      if (css || js) {
+        html = html.replace('</head>', `<style>${css}</style></head>`).replace('</body>', `<script>${safeJs(js)}<\/script></body>`);
+      }
+    }
+  }
 
   const hook = `<script>
     ['log','warn','error'].forEach(m => {
@@ -375,9 +643,6 @@ function buildPreviewHTML() {
     };
   <\/script>`;
 
-  if (active.name.endsWith('.html') && (css || js)) {
-    html = html.replace('</head>', `<style>${css}</style></head>`).replace('</body>', `<script>${js}<\/script></body>`);
-  }
   return hook + html;
 }
 
@@ -727,22 +992,65 @@ document.getElementById('btn-ai').onclick = () => {
 
 window.IDE = {
   getActiveFile,
-    openOrUpdateFile(name, content) {
-    let f = state.files.find(x => x.name === name || x.path === name);
+  // Create or overwrite the file at an exact project path. Pass {open:false} to leave tabs alone.
+  openOrUpdateFile(name, content, opts = {}) {
+    const path = normPath(name);
+    if (!path) return null;
+    let f = state.files.find(x => x.path === path);
     if (f) {
       f.prevContent = f.content;
       f.content = content;
     } else {
-      const parts = name.split('/');
-      const fileName = parts.pop();
-      const folderPath = parts.join('/');
-      if (folderPath) ensureFolder(folderPath);
-      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 999), name: fileName, path: name, content };
-      state.files.push(f);
+      f = createFile(path, content, true);
+      if (!f) return null;
     }
-    state.activeId = f.id;
+    if (opts.open === false) {
+      saveState();
+      if (f.id === state.activeId) loadActiveFile(); else renderFileTree();
+    } else {
+      openFile(f.id);
+    }
+    return f;
+  },
+  // Bulk import (used by GitHub pull): one save/render for the whole batch.
+  importFiles(list, opts = {}) {
+    const res = { added: 0, updated: 0, unchanged: 0, skipped: 0 };
+    (list || []).forEach(({ path, content }) => {
+      const p = normPath(path);
+      if (!p || typeof content !== 'string') { res.skipped++; return; }
+      const f = state.files.find(x => x.path === p);
+      if (f) {
+        if (f.content === content) { res.unchanged++; return; }
+        if (window.IDE._snapshot) window.IDE._snapshot(f);
+        f.prevContent = f.content;
+        f.content = content;
+        res.updated++;
+      } else if (createFile(p, content, true)) {
+        res.added++;
+      } else {
+        res.skipped++;
+      }
+    });
+    const target = opts.open && state.files.find(x => x.path === normPath(opts.open));
+    if (target) {
+      if (!state.openIds.includes(target.id)) state.openIds.push(target.id);
+      state.activeId = target.id;
+      revealFile(target);
+    }
+    normalizeState();
+    // Force the editor to reload even when the active file's text changed under it
+    const act = getActiveFile();
+    if (act && editor.getValue() !== act.content) editor.setValue(act.content);
     saveState();
     loadActiveFile();
+    return res;
+  },
+  exportFiles() {
+    return state.files.map(f => ({ path: f.path, content: f.content }));
+  },
+  readExact(path) {
+    const f = state.files.find(x => x.path === normPath(path));
+    return f ? f.content : null;
   },
   replaceActiveContent(newCode) {
     const f = getActiveFile();
@@ -762,82 +1070,70 @@ window.IDE = {
     saveState();
   },
   listFiles() {
-    return state.files.map(f => ({ name: f.name, path: f.path || f.name, bytes: f.content.length }));
+    return state.files.map(f => ({ name: f.name, path: f.path, bytes: f.content.length }));
   },
   readFile(name) {
-    const f = state.files.find(x => x.name === name || x.path === name);
+    const f = findFile(name);
     return f ? f.content : null;
   },
   writeFile(name, content) {
-    const cleanName = name.trim();
-    let f = state.files.find(x => x.name === cleanName || x.path === cleanName);
+    let f = findFile(name);
     if (f) {
       f.content = content;
     } else {
-      const parts = cleanName.split('/');
-      const fileName = parts.pop();
-      const folderPath = parts.join('/');
-      if (folderPath) ensureFolder(folderPath);
-      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 1000), name: fileName, path: cleanName, content };
-      state.files.push(f);
+      f = createFile(String(name || '').trim(), content, true);
+      if (!f) return null;
     }
+    if (!state.openIds.includes(f.id)) state.openIds.push(f.id);
     state.activeId = f.id;
+    revealFile(f);
     saveState();
     loadActiveFile();
     return f;
   },
   deleteFile(name) {
-    const idx = state.files.findIndex(x => x.name === name || x.path === name);
-    if (idx === -1) return false;
-    state.files.splice(idx, 1);
-    if (state.files.length === 0) {
-      state.files.push({ id: 'f' + Date.now(), name: 'index.html', content: '' });
-    }
-    if (!state.files.some(x => x.id === state.activeId)) {
-      state.activeId = state.files[0].id;
-    }
-    saveState();
-    loadActiveFile();
+    const f = findFile(name);
+    if (!f) return false;
+    deleteFileById(f.id);
+    afterStructureChange();
     return true;
   },
-    renameFile(oldName, newName) {
-    const cleanNew = (newName || '').trim();
-    if (!cleanNew) return false;
-    const f = oldName
-      ? state.files.find(x => x.name === oldName || x.path === oldName)
-      : getActiveFile();
+  closeFile(name) {
+    const f = name ? findFile(name) : getActiveFile();
+    if (!f || !state.openIds.includes(f.id) || state.openIds.length <= 1) return false;
+    closeTab(f.id);
+    return true;
+  },
+  // newName without a "/" keeps the file in its current folder; with a "/" it is a full path.
+  renameFile(oldName, newName) {
+    const clean = (newName || '').trim();
+    if (!clean) return false;
+    const f = oldName ? findFile(oldName) : getActiveFile();
     if (!f) return false;
-    const collision = state.files.find(x => (x.name === cleanNew || x.path === cleanNew) && x.id !== f.id);
-    if (collision) return false;
-    const parts = cleanNew.split('/');
-    const fileName = parts.pop();
-    const folderPath = parts.join('/');
-    if (folderPath) ensureFolder(folderPath);
-    f.name = fileName;
-    f.path = cleanNew;
-    saveState();
-    loadActiveFile();
+    const target = normPath(clean.includes('/') ? clean : joinPath(dirName(f.path), clean));
+    if (!target) return false;
+    if (state.files.some(x => x.path === target && x.id !== f.id) || isFolder(target) || parentIsFile(target)) return false;
+    relocateFile(f, target);
+    afterStructureChange();
     return true;
   },
   getTree() {
-    return { folders: state.folders.slice(), files: state.files.map(f => ({ id: f.id, name: f.name, path: f.path })) };
+    return { folders: allFolders(), files: state.files.map(f => ({ id: f.id, name: f.name, path: f.path })) };
   },
   createFolder(path) {
-    ensureFolder(path.trim());
+    if (!createFolder(String(path || '').trim())) return false;
     saveState();
     renderFileTree();
+    return true;
   },
   moveFile(oldPath, newPath) {
-    const f = state.files.find(x => x.path === oldPath || x.name === oldPath);
+    const f = findFile(oldPath);
     if (!f) return false;
-    const parts = newPath.split('/');
-    const fileName = parts.pop();
-    const folderPath = parts.join('/');
-    if (folderPath) ensureFolder(folderPath);
-    f.name = fileName;
-    f.path = newPath;
-    saveState();
-    loadActiveFile();
+    const target = normPath(newPath);
+    if (!target) return false;
+    if (state.files.some(x => x.path === target && x.id !== f.id) || isFolder(target) || parentIsFile(target)) return false;
+    relocateFile(f, target);
+    afterStructureChange();
     return true;
   },
 };
@@ -855,12 +1151,13 @@ window.IDE = {
 
   function saveSnapshot(file) {
     if (!file || !file.name) return;
+    const key = file.path || file.name; // keyed by full path so same-named files in different folders don't share history
     const all = loadSnaps();
-    const list = all[file.name] || [];
+    const list = all[key] || [];
     if (list[0] && list[0].content === file.content) return; // Skip identical content
     list.unshift({ ts: Date.now(), content: file.content });
     if (list.length > MAX_SNAPS) list.length = MAX_SNAPS;
-    all[file.name] = list;
+    all[key] = list;
     try {
       localStorage.setItem(SNAP_KEY, JSON.stringify(all));
     } catch {
@@ -877,6 +1174,8 @@ window.IDE = {
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => saveSnapshot(getActiveFile()), 4000);
   };
+
+  window.IDE._snapshot = saveSnapshot;
 
   // Also snapshot right before programmatic overwrites
   ['replaceActiveContent', 'openOrUpdateFile', 'writeFile'].forEach(fn => {
@@ -920,16 +1219,16 @@ window.IDE = {
     btnHistory.onclick = () => {
       const f = getActiveFile();
       if (!f) return;
-      const list = loadSnaps()[f.name] || [];
+      const list = loadSnaps()[f.path || f.name] || [];
       if (!list.length) {
-        alert('No snapshots saved yet for ' + f.name + '.');
+        alert('No snapshots saved yet for ' + (f.path || f.name) + '.');
         return;
       }
       const choices = list.map((s, i) => {
         const t = new Date(s.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         return `${i + 1}. ${t} (${s.content.length} chars)`;
       }).join('\n');
-      const pick = prompt(`Restore snapshot for ${f.name} (enter number 1-${list.length}):\n\n${choices}`, '1');
+      const pick = prompt(`Restore snapshot for ${f.path || f.name} (enter number 1-${list.length}):\n\n${choices}`, '1');
       const idx = parseInt(pick, 10) - 1;
       if (!isNaN(idx) && list[idx]) {
         saveSnapshot(f); // Save current state first so restore is reversible
@@ -941,33 +1240,25 @@ window.IDE = {
 
 // Sidebar toggle
 document.getElementById('btn-toggle-sidebar').onclick = () => {
-  const sidebar = document.getElementById('sidebar');
-  sidebar.classList.toggle('collapsed');
+  document.getElementById('sidebar').classList.toggle('collapsed');
 };
 
 document.getElementById('btn-collapse-sidebar').onclick = () => {
   document.getElementById('sidebar').classList.add('collapsed');
 };
 
+// "New folder" / "New file" buttons create inside the folder currently selected in the explorer
 document.getElementById('btn-new-folder').onclick = () => {
-  const path = prompt('New folder path (e.g. src/components, assets/images):', 'src');
-  if (!path) return;
-  ensureFolder(path.trim());
-  saveState(); renderFileTree();
+  const path = prompt('New folder path (e.g. src/components):', joinPath(state.selectedFolder, 'new-folder'));
+  if (!path || !path.trim()) return;
+  if (createFolder(path.trim())) { saveState(); renderFileTree(); }
 };
 
 document.getElementById('btn-new-file-side').onclick = () => {
-  const name = prompt('New file path (e.g. src/utils.js):', 'untitled.js');
-  if (!name) return;
-  const trimmed = name.trim();
-  const parts = trimmed.split('/');
-  const fileName = parts.pop();
-  const folderPath = parts.join('/');
-  if (folderPath) ensureFolder(folderPath);
-  const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
-  state.files.push({ id, name: fileName, path: trimmed, content: '' });
-  state.activeId = id;
-  saveState(); loadActiveFile();
+  const name = prompt('New file path (e.g. src/utils.js):', joinPath(state.selectedFolder, 'untitled.js'));
+  if (!name || !name.trim()) return;
+  const f = createFile(name.trim());
+  if (f) openFile(f.id);
 };
 
 // Sidebar resizer
@@ -996,22 +1287,6 @@ document.getElementById('btn-new-file-side').onclick = () => {
     window.addEventListener('pointercancel', onUp);
   });
 })();
-
-// Update file opener to store path
-const origFileInputHandler = document.getElementById('file-input').onchange;
-document.getElementById('file-input').onchange = (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
-    state.files.push({ id, name: file.name, path: file.name, content: reader.result });
-    state.activeId = id;
-    saveState(); loadActiveFile();
-  };
-  reader.readAsText(file);
-  e.target.value = '';
-};
 
 loadActiveFile();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

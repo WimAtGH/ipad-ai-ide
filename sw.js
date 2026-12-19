@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ipad-ai-ide-v6';
+const CACHE_NAME = 'ipad-ai-ide-v7';
 
 self.addEventListener('install', () => self.skipWaiting());
 
