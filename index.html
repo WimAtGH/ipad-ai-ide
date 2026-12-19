@@ -21,7 +21,7 @@
     })();
   </script>
   <style>
-    :root { --bg: #121215; --panel: #18181b; --border: #27272a; --text: #cbd5e1; --muted: #a1a1aa; --teal: #14b8a6; }
+    :root { --bg: #121215; --panel: #18181b; --border: #27272a; --text: #cbd5e1; --muted: #a1a1aa; --teal: #14b8a6; --sidebar-w: 220px; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; height: 100dvh; width: 100vw; overflow: hidden;
@@ -50,6 +50,48 @@
     }
     button.primary { background: var(--teal); color: #042f2e; border-color: var(--teal); font-weight: 600; }
     main { flex: 1; display: flex; min-height: 0; position: relative; }
+    /* Sidebar / File Explorer */
+    #sidebar {
+      width: var(--sidebar-w); min-width: 160px; max-width: 360px;
+      background: var(--panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; height: 100%; overflow: hidden;
+      flex-shrink: 0;
+    }
+    #sidebar.collapsed { display: none; }
+    #sidebar-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    #sidebar-header span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+    #sidebar-actions { display: flex; gap: 4px; }
+    #sidebar-actions button { padding: 4px 7px; font-size: 12px; border-radius: 4px; }
+    #file-tree {
+      flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 0;
+      font-size: 13px; user-select: none;
+    }
+    #file-tree::-webkit-scrollbar { width: 4px; }
+    #file-tree::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 2px; }
+    .tree-item {
+      display: flex; align-items: center; gap: 4px; padding: 4px 8px;
+      cursor: pointer; color: var(--text); white-space: nowrap;
+      border-left: 2px solid transparent; transition: background 0.15s;
+    }
+    .tree-item:hover { background: #27272a; }
+    .tree-item.active { background: #132a28; border-left-color: var(--teal); color: #fff; }
+    .tree-item .icon { width: 16px; text-align: center; flex-shrink: 0; font-size: 12px; }
+    .tree-item .label { overflow: hidden; text-overflow: ellipsis; }
+    .tree-folder .folder-icon { cursor: pointer; }
+    .tree-folder-children { }
+    .tree-folder-children.collapsed { display: none; }
+    #sidebar-resizer {
+      width: 4px; cursor: col-resize; background: transparent;
+      flex-shrink: 0; position: relative; z-index: 16;
+    }
+    #sidebar-resizer:hover, #sidebar-resizer.dragging { background: var(--teal); }
+    @media (max-width: 760px) {
+      #sidebar { position: absolute; left: 0; top: 0; bottom: 0; z-index: 25; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
+      #sidebar-resizer { display: none; }
+    }
     #editor-wrap { flex: 1; min-width: 0; height: 100%; }
     .CodeMirror { height: 100% !important; font-size: 14px; background: var(--bg) !important; }
     .CodeMirror-gutters { background: #101013 !important; border-right: 1px solid var(--border) !important; }
@@ -96,6 +138,7 @@
 <body>
   <header>
     <div class="tabs" id="tabs-bar"></div>
+    <button id="btn-toggle-sidebar" title="Toggle Sidebar">☰</button>
     <button id="btn-new">+</button>
     <button id="btn-open">Open</button>
     <input type="file" id="file-input" hidden />
@@ -106,6 +149,18 @@
     <button id="btn-ai">AI</button>
   </header>
   <main>
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <span>Explorer</span>
+        <div id="sidebar-actions">
+          <button id="btn-new-folder" title="New Folder">📁+</button>
+          <button id="btn-new-file-side" title="New File">📄+</button>
+          <button id="btn-collapse-sidebar" title="Hide">✕</button>
+        </div>
+      </div>
+      <div id="file-tree"></div>
+    </div>
+    <div id="sidebar-resizer"></div>
     <div id="editor-wrap"></div>
     <div id="split-resizer"></div>
     <div id="preview-modal">

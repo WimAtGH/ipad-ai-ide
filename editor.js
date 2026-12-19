@@ -3,14 +3,21 @@ const DEFAULT_FILES = [
   {
     id: 'f1',
     name: 'index.html',
+    path: 'index.html',
     content: '<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: sans-serif; background: #111; color: #14b8a6; text-align: center; padding: 40px; }\n  </style>\n</head>\n<body>\n  <h1>Hello from iPad AI IDE!</h1>\n  <script>\n    console.log("Sandbox ready!");\n  <\/script>\n</body>\n</html>'
   }
 ];
 
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
   files: DEFAULT_FILES,
+  folders: [],
   activeId: 'f1'
 };
+
+// Ensure folders array exists (migration)
+if (!state.folders) state.folders = [];
+// Ensure files have path property
+state.files.forEach(f => { if (!f.path) f.path = f.name; });
 
 let syncTimer = null;
 let saveState = () => {
@@ -20,6 +27,196 @@ let saveState = () => {
 };
 
 const getActiveFile = () => state.files.find(f => f.id === state.activeId) || state.files[0];
+
+// Folder helpers
+function ensureFolder(path) {
+  if (!path) return;
+  const parts = path.split('/').filter(Boolean);
+  for (let i = 1; i <= parts.length; i++) {
+    const folderPath = parts.slice(0, i).join('/');
+    if (!state.folders.includes(folderPath)) {
+      state.folders.push(folderPath);
+    }
+  }
+}
+
+function getFilesInFolder(folderPath) {
+  if (!folderPath) return state.files.filter(f => !f.path.includes('/'));
+  return state.files.filter(f => {
+    const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
+    return dir === folderPath;
+  });
+}
+
+function getSubFolders(folderPath) {
+  const prefix = folderPath ? folderPath + '/' : '';
+  const subfolders = new Set();
+  state.folders.forEach(f => {
+    if (f.startsWith(prefix) && f !== folderPath) {
+      const rest = f.slice(prefix.length);
+      const firstSeg = rest.split('/')[0];
+      if (firstSeg) subfolders.add(folderPath ? folderPath + '/' + firstSeg : firstSeg);
+    }
+  });
+  // Also infer from file paths
+  state.files.forEach(f => {
+    if (f.path.includes('/')) {
+      const parts = f.path.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        subfolders.add(parts.slice(0, i).join('/'));
+      }
+    }
+  });
+  return [...subfolders].sort();
+}
+
+function renderFileTree() {
+  const container = document.getElementById('file-tree');
+  if (!container) return;
+  container.innerHTML = '';
+  buildTreeLevel(container, '');
+}
+
+function buildTreeLevel(container, folderPath) {
+  const subfolders = getSubFolders(folderPath).sort();
+  const files = getFilesInFolder(folderPath).sort((a, b) => a.path.localeCompare(b.path));
+
+  subfolders.forEach(folder => {
+    const name = folder.slice(folderPath ? folderPath.length + 1 : 0);
+    const el = document.createElement('div');
+    el.className = 'tree-item tree-folder';
+    el.innerHTML = `<span class="icon folder-icon">📂</span><span class="label">${escHtml(name)}</span>`;
+    const children = document.createElement('div');
+    children.className = 'tree-folder-children';
+    buildTreeLevel(children, folder);
+
+    let expanded = true;
+    el.querySelector('.folder-icon').addEventListener('click', (e) => {
+      e.stopPropagation();
+      expanded = !expanded;
+      el.querySelector('.folder-icon').textContent = expanded ? '📂' : '📁';
+      children.classList.toggle('collapsed', !expanded);
+    });
+
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showFolderContextMenu(e, folder);
+    });
+
+    // Long press for folder actions
+    let lpTimer;
+    el.addEventListener('touchstart', () => { lpTimer = setTimeout(() => showFolderContextMenu({ clientX: el.getBoundingClientRect().left, clientY: el.getBoundingClientRect().bottom, preventDefault(){} }, folder), 600); });
+    el.addEventListener('touchend', () => clearTimeout(lpTimer));
+    el.addEventListener('touchmove', () => clearTimeout(lpTimer));
+
+    container.appendChild(el);
+    container.appendChild(children);
+  });
+
+  files.forEach(file => {
+    const el = document.createElement('div');
+    el.className = 'tree-item' + (file.id === state.activeId ? ' active' : '');
+    el.style.paddingLeft = (folderPath ? 16 : 8) + 'px';
+    const icon = fileIcon(file.path);
+    el.innerHTML = `<span class="icon">${icon}</span><span class="label">${escHtml(file.name)}</span>`;
+    el.onclick = () => {
+      state.activeId = file.id;
+      saveState(); loadActiveFile();
+    };
+    // Long press for file actions
+    let lpTimer;
+    el.addEventListener('touchstart', () => { lpTimer = setTimeout(() => showFileContextMenu({ clientX: el.getBoundingClientRect().left + 80, clientY: el.getBoundingClientRect().bottom, preventDefault(){} }, file), 600); });
+    el.addEventListener('touchend', () => clearTimeout(lpTimer));
+    el.addEventListener('touchmove', () => clearTimeout(lpTimer));
+    container.appendChild(el);
+  });
+}
+
+function fileIcon(name) {
+  if (name.endsWith('.html') || name.endsWith('.htm')) return '🌐';
+  if (name.endsWith('.css')) return '🎨';
+  if (name.endsWith('.js') || name.endsWith('.ts')) return '⚡';
+  if (name.endsWith('.json')) return '📋';
+  if (name.endsWith('.md')) return '📝';
+  if (name.endsWith('.py')) return '🐍';
+  if (name.endsWith('.png') || name.endsWith('.jpg') || name.endsWith('.svg') || name.endsWith('.ico')) return '🖼️';
+  return '📄';
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showFileContextMenu(e, file) {
+  const actions = ['Rename', 'Delete', 'Move to folder'];
+  const pick = prompt(`File: ${file.name}\n\nActions:\n1. Rename\n2. Delete\n3. Move to folder\n\nEnter number:`);
+  const idx = parseInt(pick, 10);
+  if (idx === 1) {
+    const newName = prompt('New name:', file.name);
+    if (newName && newName.trim() && newName.trim() !== file.name) {
+      const dir = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) + '/' : '';
+      file.name = newName.trim();
+      file.path = dir + file.name;
+      saveState(); loadActiveFile();
+    }
+  } else if (idx === 2) {
+    if (confirm('Delete ' + file.name + '?')) {
+      state.files = state.files.filter(f => f.id !== file.id);
+      if (state.files.length === 0) state.files.push({ id: 'f' + Date.now(), name: 'index.html', path: 'index.html', content: '' });
+      if (!state.files.some(f => f.id === state.activeId)) state.activeId = state.files[0].id;
+      saveState(); loadActiveFile();
+    }
+  } else if (idx === 3) {
+    const folder = prompt('Move to folder path (leave empty for root):\n\nExisting folders:\n' + (state.folders.join('\n') || '(none)'));
+    if (folder !== null) {
+      const trimmed = folder.trim();
+      ensureFolder(trimmed);
+      file.path = trimmed ? trimmed + '/' + file.name : file.name;
+      saveState(); loadActiveFile();
+    }
+  }
+}
+
+function showFolderContextMenu(e, folderPath) {
+  const actions = ['New file in folder', 'Delete folder', 'Rename folder'];
+  const pick = prompt(`Folder: ${folderPath}\n\nActions:\n1. New file here\n2. Delete folder\n3. Rename folder\n\nEnter number:`);
+  const idx = parseInt(pick, 10);
+  if (idx === 1) {
+    const name = prompt('New file name:', 'untitled.js');
+    if (name && name.trim()) {
+      const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
+      const path = folderPath + '/' + name.trim();
+      state.files.push({ id, name: name.trim(), path, content: '' });
+      ensureFolder(folderPath);
+      state.activeId = id;
+      saveState(); loadActiveFile();
+    }
+  } else if (idx === 2) {
+    if (confirm('Delete folder "' + folderPath + '" and all contents?')) {
+      state.files = state.files.filter(f => !f.path.startsWith(folderPath + '/'));
+      state.folders = state.folders.filter(f => f !== folderPath && !f.startsWith(folderPath + '/'));
+      if (!state.files.some(f => f.id === state.activeId)) state.activeId = state.files[0]?.id;
+      if (state.files.length === 0) state.files.push({ id: 'f' + Date.now(), name: 'index.html', path: 'index.html', content: '' });
+      saveState(); loadActiveFile();
+    }
+  } else if (idx === 3) {
+    const newName = prompt('Rename folder "' + folderPath + '" to (name only):', folderPath.split('/').pop());
+    if (newName && newName.trim()) {
+      const parent = folderPath.includes('/') ? folderPath.slice(0, folderPath.lastIndexOf('/')) : '';
+      const newPath = parent ? parent + '/' + newName.trim() : newName.trim();
+      // Update all file paths and folder references
+      state.files.forEach(f => {
+        if (f.path === folderPath || f.path.startsWith(folderPath + '/')) {
+          f.path = newPath + f.path.slice(folderPath.length);
+        }
+      });
+      state.folders = state.folders.map(f => {
+        if (f === folderPath) return newPath;
+        if (f.startsWith(folderPath + '/')) return newPath + f.slice(folderPath.length);
+        return f;
+      });
+      saveState(); loadActiveFile();
+    }
+  }
+}
 
 function modeFor(name) {
   if (name.endsWith('.js') || name.endsWith('.json')) return 'javascript';
@@ -77,7 +274,8 @@ function renderTabs() {
   state.files.forEach(file => {
     const tab = document.createElement('div');
     tab.className = 'tab' + (file.id === state.activeId ? ' active' : '');
-    tab.innerHTML = `<span>${file.name}</span>` + (state.files.length > 1 ? `<span class="close">×</span>` : '');
+    const display = file.path && file.path.includes('/') ? file.path.split('/').pop() : file.name;
+    tab.innerHTML = `<span>${escHtml(display)}</span>` + (state.files.length > 1 ? `<span class="close">×</span>` : '');
     tab.onclick = (e) => {
       if (e.target.classList.contains('close')) {
         state.files = state.files.filter(x => x.id !== file.id);
@@ -92,6 +290,7 @@ function renderTabs() {
       requestAnimationFrame(() => tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }));
     }
   });
+  renderFileTree();
 }
 
 function loadActiveFile() {
@@ -101,13 +300,19 @@ function loadActiveFile() {
   editor.setMode(modeFor(f.name));
   if (editor.getValue() !== f.content) editor.setValue(f.content);
   renderTabs();
+  renderFileTree();
 }
 
 document.getElementById('btn-new').onclick = () => {
-  const name = prompt('New file name (e.g. app.js, style.css):', 'script.js');
+  const name = prompt('New file path (e.g. src/app.js, styles/main.css):', 'script.js');
   if (!name) return;
-  const id = 'f' + Date.now();
-  state.files.push({ id, name: name.trim(), content: '' });
+  const trimmed = name.trim();
+  const parts = trimmed.split('/');
+  const fileName = parts.pop();
+  const folderPath = parts.join('/');
+  if (folderPath) ensureFolder(folderPath);
+  const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
+  state.files.push({ id, name: fileName, path: trimmed, content: '' });
   state.activeId = id;
   saveState(); loadActiveFile();
 };
@@ -148,7 +353,7 @@ function buildPreviewHTML() {
     : `<!DOCTYPE html><html><head><style>${css}</style></head><body><script>${active.content}<\/script></body></html>`;
       html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)><\/script>/gi, (m, a, src, b) => {
       const name = src.split('/').pop().split('?')[0];
-      const tab = state.files.find(f => f.name === name && f.content.trim().length > 20);
+      const tab = state.files.find(f => (f.name === name || f.path.endsWith('/' + name)) && f.content.trim().length > 20);
       if (tab) return `<script>\n${tab.content}\n<\/script>`;
       return /crossorigin/i.test(a + b) ? m : `<script${a} src="${src}" crossorigin="anonymous"${b}><\/script>`;
     });
@@ -523,12 +728,16 @@ document.getElementById('btn-ai').onclick = () => {
 window.IDE = {
   getActiveFile,
     openOrUpdateFile(name, content) {
-    let f = state.files.find(x => x.name === name);
+    let f = state.files.find(x => x.name === name || x.path === name);
     if (f) {
       f.prevContent = f.content;
       f.content = content;
     } else {
-      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 999), name, content };
+      const parts = name.split('/');
+      const fileName = parts.pop();
+      const folderPath = parts.join('/');
+      if (folderPath) ensureFolder(folderPath);
+      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 999), name: fileName, path: name, content };
       state.files.push(f);
     }
     state.activeId = f.id;
@@ -553,19 +762,23 @@ window.IDE = {
     saveState();
   },
   listFiles() {
-    return state.files.map(f => ({ name: f.name, bytes: f.content.length }));
+    return state.files.map(f => ({ name: f.name, path: f.path || f.name, bytes: f.content.length }));
   },
   readFile(name) {
-    const f = state.files.find(x => x.name === name);
+    const f = state.files.find(x => x.name === name || x.path === name);
     return f ? f.content : null;
   },
   writeFile(name, content) {
     const cleanName = name.trim();
-    let f = state.files.find(x => x.name === cleanName);
+    let f = state.files.find(x => x.name === cleanName || x.path === cleanName);
     if (f) {
       f.content = content;
     } else {
-      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 1000), name: cleanName, content };
+      const parts = cleanName.split('/');
+      const fileName = parts.pop();
+      const folderPath = parts.join('/');
+      if (folderPath) ensureFolder(folderPath);
+      f = { id: 'f' + Date.now() + Math.floor(Math.random() * 1000), name: fileName, path: cleanName, content };
       state.files.push(f);
     }
     state.activeId = f.id;
@@ -574,7 +787,7 @@ window.IDE = {
     return f;
   },
   deleteFile(name) {
-    const idx = state.files.findIndex(x => x.name === name);
+    const idx = state.files.findIndex(x => x.name === name || x.path === name);
     if (idx === -1) return false;
     state.files.splice(idx, 1);
     if (state.files.length === 0) {
@@ -591,12 +804,38 @@ window.IDE = {
     const cleanNew = (newName || '').trim();
     if (!cleanNew) return false;
     const f = oldName
-      ? state.files.find(x => x.name === oldName)
+      ? state.files.find(x => x.name === oldName || x.path === oldName)
       : getActiveFile();
     if (!f) return false;
-    const collision = state.files.find(x => x.name === cleanNew && x.id !== f.id);
+    const collision = state.files.find(x => (x.name === cleanNew || x.path === cleanNew) && x.id !== f.id);
     if (collision) return false;
-    f.name = cleanNew;
+    const parts = cleanNew.split('/');
+    const fileName = parts.pop();
+    const folderPath = parts.join('/');
+    if (folderPath) ensureFolder(folderPath);
+    f.name = fileName;
+    f.path = cleanNew;
+    saveState();
+    loadActiveFile();
+    return true;
+  },
+  getTree() {
+    return { folders: state.folders.slice(), files: state.files.map(f => ({ id: f.id, name: f.name, path: f.path })) };
+  },
+  createFolder(path) {
+    ensureFolder(path.trim());
+    saveState();
+    renderFileTree();
+  },
+  moveFile(oldPath, newPath) {
+    const f = state.files.find(x => x.path === oldPath || x.name === oldPath);
+    if (!f) return false;
+    const parts = newPath.split('/');
+    const fileName = parts.pop();
+    const folderPath = parts.join('/');
+    if (folderPath) ensureFolder(folderPath);
+    f.name = fileName;
+    f.path = newPath;
     saveState();
     loadActiveFile();
     return true;
@@ -699,6 +938,80 @@ window.IDE = {
     };
   }
 })();
+
+// Sidebar toggle
+document.getElementById('btn-toggle-sidebar').onclick = () => {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.toggle('collapsed');
+};
+
+document.getElementById('btn-collapse-sidebar').onclick = () => {
+  document.getElementById('sidebar').classList.add('collapsed');
+};
+
+document.getElementById('btn-new-folder').onclick = () => {
+  const path = prompt('New folder path (e.g. src/components, assets/images):', 'src');
+  if (!path) return;
+  ensureFolder(path.trim());
+  saveState(); renderFileTree();
+};
+
+document.getElementById('btn-new-file-side').onclick = () => {
+  const name = prompt('New file path (e.g. src/utils.js):', 'untitled.js');
+  if (!name) return;
+  const trimmed = name.trim();
+  const parts = trimmed.split('/');
+  const fileName = parts.pop();
+  const folderPath = parts.join('/');
+  if (folderPath) ensureFolder(folderPath);
+  const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
+  state.files.push({ id, name: fileName, path: trimmed, content: '' });
+  state.activeId = id;
+  saveState(); loadActiveFile();
+};
+
+// Sidebar resizer
+(function() {
+  const sidebarResizer = document.getElementById('sidebar-resizer');
+  if (!sidebarResizer) return;
+  sidebarResizer.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sidebarResizer.classList.add('dragging');
+    const sidebar = document.getElementById('sidebar');
+    const mainEl = document.querySelector('main');
+
+    const onMove = (ev) => {
+      const mainRect = mainEl.getBoundingClientRect();
+      const newWidth = ev.clientX - mainRect.left;
+      sidebar.style.width = Math.max(160, Math.min(360, newWidth)) + 'px';
+    };
+    const onUp = () => {
+      sidebarResizer.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+})();
+
+// Update file opener to store path
+const origFileInputHandler = document.getElementById('file-input').onchange;
+document.getElementById('file-input').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const id = 'f' + Date.now() + Math.floor(Math.random() * 999);
+    state.files.push({ id, name: file.name, path: file.name, content: reader.result });
+    state.activeId = id;
+    saveState(); loadActiveFile();
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
 
 loadActiveFile();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
