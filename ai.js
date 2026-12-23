@@ -219,9 +219,9 @@
             applyBtn.textContent = 'Rename';
             applyBtn.style.cssText = 'padding:3px 7px;font-size:11px;';
             applyBtn.onclick = () => {
-              const f = oldName ? { name: oldName } : window.IDE.getActiveFile();
+              const f = oldName ? { name: oldName, path: oldName } : window.IDE.getActiveFile();
               if (!f) return;
-              prevName = f.name;
+              prevName = f.path || f.name;
               const ok = window.IDE.renameFile(oldName, newName);
               applyBtn.textContent = ok ? 'Renamed!' : 'Name exists';
               setTimeout(() => (applyBtn.textContent = 'Rename'), 1400);
@@ -340,7 +340,7 @@
             applyBtn.onclick = () => {
               if (!blocks.length) return;
               const activeF = window.IDE.getActiveFile();
-              resolvedName = patchTarget || (activeF ? activeF.name : null);
+              resolvedName = patchTarget || (activeF ? (activeF.path || activeF.name) : null);
               const original = patchTarget && window.IDE.readFile
                 ? window.IDE.readFile(patchTarget)
                 : (activeF ? activeF.content : null);
@@ -487,7 +487,7 @@
           applyBtn.onclick = () => {
             const f = window.IDE.getActiveFile();
             const existing = targetFile && window.IDE.readFile ? window.IDE.readFile(targetFile) : (f ? f.content : '');
-            backupTarget = targetFile || (f && f.name);
+            backupTarget = targetFile || (f && (f.path || f.name));
             backupCode = existing;
             if (targetFile && window.IDE.writeFile) {
               window.IDE.writeFile(targetFile, code);
@@ -593,12 +593,13 @@
 
     // Send only the last 4 turns + a single snapshot of the current active file
     const allTabs = (window.IDE && window.IDE.listFiles)
-      ? window.IDE.listFiles().map(x => x.name).join(', ')
+      ? window.IDE.listFiles().map(x => x.path || x.name).join(', ')
       : '';
 
     // Send only the last 4 turns + a single snapshot of the current active file
     const sysPrompt = 'You are an expert web developer inside an iPad code editor.'
-      + (allTabs ? ' Open tabs: ' + allTabs + '.' : '')
+      + (allTabs ? ' Project files (full paths): ' + allTabs + '.' : '')
+      + ' The project has folders: always refer to files by their full path (e.g. src/app.js), and keep new files in a sensible folder.'
       + ' Always respond using standard markdown triple-backtick fenced blocks (never XML tags).'
       + ' To read an open tab, output ONLY ```read\nfilename.ext\n```.'
       + ' For targeted edits, use ```patch:filename.ext with:\n<<<SEARCH\nexact existing lines\n===\nreplacement lines\n>>>\n'
@@ -618,7 +619,7 @@
           : f.content;
         outgoing[outgoing.length - 1] = {
           role: 'user',
-          content: text + '\n\nActive file (' + f.name + '):\n```\n' + content + '\n```'
+          content: text + '\n\nActive file (' + (f.path || f.name) + '):\n```\n' + content + '\n```'
         };
       }
     }
